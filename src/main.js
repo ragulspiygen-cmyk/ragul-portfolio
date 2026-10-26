@@ -113,9 +113,10 @@
   const SK = clusterById.skills.center;
   cats.forEach((cn, i) => {
     const a = (i / cats.length) * Math.PI * 2;
-    cn.pos = add(SK, [Math.cos(a) * 11, Math.sin(a * 2) * 3, Math.sin(a) * 11]);
+    cn.pos = cats.length === 1 ? SK.slice() : add(SK, [Math.cos(a) * 11, Math.sin(a * 2) * 3, Math.sin(a) * 11]);
     const kids = nodes.filter((n) => n.parent === cn.id);
-    kids.forEach((k, j) => (k.pos = add(cn.pos, fib(j, kids.length, 3.6).map((v) => v + gauss() * 0.35))));
+    const kr = cats.length === 1 ? 10 : 3.6;
+    kids.forEach((k, j) => (k.pos = add(cn.pos, fib(j, kids.length, kr).map((v) => v + gauss() * 0.35))));
   });
   const clusterCentroid = {}, clusterLift = {};
   P.CLUSTERS.forEach((c) => {
@@ -182,8 +183,8 @@
   // Ambient "embedding dust": thousands of faint vectors around each cluster plus distant background.
   const dustSpec = [];
   P.CLUSTERS.forEach((c) => {
-    const n = c.id === "skills" ? 900 : c.id === "profile" ? 260 : 380;
-    const sig = c.id === "skills" ? 8.5 : 5;
+    const n = c.id === "skills" ? 600 : c.id === "profile" ? 260 : 380;
+    const sig = c.id === "skills" ? 6.5 : 5;
     for (let i = 0; i < n; i++) dustSpec.push({ p: add(clusterCentroid[c.id], [gauss() * sig, gauss() * sig * 0.8, gauss() * sig]), c: c.color, dim: 0.9, size: 0.8 + rand() * 1.4, a: 0.3 + rand() * 0.35 });
   });
   for (let i = 0; i < 1400; i++) {
@@ -385,9 +386,13 @@
     panel.style.setProperty("--kc", c.color);
     let h = kicker(cid, "cluster");
     if (cid === "skills") {
-      h += `<h2 class="p-title">Technical skills</h2><p class="p-sub">${skillCount} skills in ${P.SKILLS.length} groups. Click any skill to see where I used it.</p>`;
+      h += `<h2 class="p-title">Core skills</h2><p class="p-sub">${skillCount} skills, each backed by real work. Click one to see where I used it.</p>`;
       P.SKILLS.forEach((cat) => {
-        h += `<h4>${esc(cat.name)}</h4><div class="tags">${cat.items.map(([s]) => skillTag(s, skillId(s))).join("")}</div>`;
+        h += `${P.SKILLS.length > 1 ? `<h4>${esc(cat.name)}</h4>` : ""}`;
+        h += cat.items.map(([s]) => {
+          const n = P.byId[skillId(s)];
+          return linkBtn(n.id, `<em>used in ${n.usedIn.length}</em>`);
+        }).join("");
       });
       return h;
     }

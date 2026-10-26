@@ -160,65 +160,28 @@ window.PORTFOLIO = (function () {
     },
   ];
 
+  // Core skills only — each one is backed by the internship or a project ("|" separates match alternatives).
   const SKILLS = [
-    { id: "cat-lang", name: "Languages", items: [
-      ["Python", "python"], ["JavaScript", "javascript"], ["TypeScript", "typescript"], ["C", ""], ["C++", ""], ["SQL", "sqlite"],
-    ]},
-    { id: "cat-aiml", name: "AI / ML", items: [
-      ["PyTorch", "pytorch"], ["TensorFlow", "tensorflow"], ["scikit-learn", "scikit-learn"], ["NumPy", "numpy"],
-      ["pandas", "pandas"], ["HuggingFace Transformers", "huggingface"], ["sentence-transformers", "sentence-transformer"],
-      ["FAISS (vector DB)", "faiss"],
-    ]},
-    { id: "cat-llm", name: "LLM & Agents", items: [
-      ["RAG pipelines", "retrieval"], ["LlamaIndex", "llamaindex"], ["LangChain", "langchain"], ["Prompt Engineering", "prompt engineering"],
-      ["LLM fine-tuning (LoRA)", "lora"], ["OpenAI API", "openai"], ["Groq · Llama 3.1", "groq"], ["Gemini API", "gemini"],
-      ["Embedding models", "embedding"],
-    ]},
-    { id: "cat-mlops", name: "MLOps & Deploy", items: [
-      ["Model deployment", "deploy"], ["Model evaluation", "evaluation"], ["MLOps", "mlops"], ["Docker", "docker"],
-      ["Git", "github"], ["GitHub Actions (CI/CD)", "github actions"], ["REST APIs", "rest api"], ["Postman", "postman"],
-    ]},
-    { id: "cat-cloud", name: "Cloud & Infra", items: [
-      ["AWS (Lambda, S3)", "aws"], ["Azure", "azure"], ["GCP (fundamentals)", "gcp"], ["Edge Computing", "edge"],
-      ["HuggingFace Spaces", "huggingface spaces"], ["API Agents", "agent"],
-    ]},
-    { id: "cat-fw", name: "Frameworks & DBs", items: [
-      ["FastAPI", "fastapi"], ["Flask", "flask"], ["Node.js", "node"], ["Express", "express"], ["React", "react"],
-      ["Tailwind CSS", "tailwind"], ["WebSockets", "websocket"], ["Redis", "redis"], ["MySQL", "mysql"], ["SQLite", "sqlite"],
-    ]},
-    { id: "cat-sec", name: "Security", items: [
-      ["Cryptography (AES / RSA)", "aes"], ["Digital signatures", "signed"], ["JWT", "jwt"], ["TOTP 2FA", "totp"],
-      ["RBAC", "rbac"],
+    { id: "cat-core", name: "Core skills", items: [
+      ["Python", "python"],
+      ["Machine Learning", "scikit-learn|tensorflow"],
+      ["LLMs & RAG", "retrieval|llm"],
+      ["FastAPI & Flask", "fastapi|flask"],
+      ["React", "react"],
+      ["Node.js & Redis", "node|redis"],
+      ["SQL", "sql"],
     ]},
   ];
 
   // Extra search words per skill so natural questions find them.
   const SKILL_ALIASES = {
-    "Python": "programming language", "JavaScript": "js programming language web", "TypeScript": "ts typed javascript",
-    "C": "programming language", "C++": "cpp programming language",
-    "SQL": "database query", "PyTorch": "deep learning neural network", "TensorFlow": "deep learning neural network keras",
-    "scikit-learn": "sklearn machine learning classical", "NumPy": "numerical arrays", "pandas": "dataframes data analysis",
-    "HuggingFace Transformers": "transformers nlp hugging face", "sentence-transformers": "embeddings semantic minilm",
-    "FAISS (vector DB)": "vector database similarity search index",
-    "RAG pipelines": "retrieval augmented generation", "LlamaIndex": "llama index rag framework vector index",
-    "LangChain": "llm orchestration agents", "Groq · Llama 3.1": "llama meta open source llm inference",
-    "Gemini API": "google gemini llm", "Prompt Engineering": "prompting chain-of-thought few-shot",
-    "LLM fine-tuning (LoRA)": "finetune fine tune peft",
-    "OpenAI API": "gpt llm", "Embedding models": "embeddings vectors semantic",
-    "Model deployment": "deploy production serving", "Model evaluation": "metrics auc-roc f1 accuracy",
-    "MLOps": "pipelines automation devops", "Docker": "containers containerisation devops",
-    "Git": "version control", "GitHub Actions (CI/CD)": "cicd ci cd devops automation",
-    "REST APIs": "api backend http", "Postman": "api testing",
-    "AWS (Lambda, S3)": "amazon cloud lambda s3 serverless", "Azure": "microsoft cloud", "GCP (fundamentals)": "google cloud",
-    "Edge Computing": "edge iot", "HuggingFace Spaces": "hosting demos", "API Agents": "agents tools",
-    "FastAPI": "python backend api", "Flask": "python backend api", "Node.js": "nodejs javascript backend",
-    "Express": "expressjs node backend api", "React": "frontend javascript ui", "Tailwind CSS": "css styling frontend",
-    "WebSockets": "real-time realtime streaming socket.io", "Redis": "cache in-memory geo pubsub lock",
-    "MySQL": "database sql", "SQLite": "database sql",
-    "Cryptography (AES / RSA)": "encryption encrypt crypto security aes rsa hashing sha-256",
-    "Digital signatures": "signing signature rsa integrity security",
-    "JWT": "json web token authentication auth", "TOTP 2FA": "two factor otp authentication mfa",
-    "RBAC": "role based access control permissions authorization",
+    "Python": "programming language pandas numpy",
+    "Machine Learning": "ml scikit-learn sklearn tensorflow model training evaluation classification regression deep learning",
+    "LLMs & RAG": "llm rag retrieval augmented generation llamaindex embeddings vector prompt engineering genai agents",
+    "FastAPI & Flask": "backend api rest python web server",
+    "React": "frontend javascript typescript ui web",
+    "Node.js & Redis": "nodejs express javascript backend cache geo pubsub lock distributed",
+    "SQL": "database sqlite mysql sqlalchemy query",
   };
 
   // Expand skills into nodes.
@@ -252,23 +215,17 @@ window.PORTFOLIO = (function () {
   const evidence = nodes.filter((n) => n.cluster === "experience" || n.cluster === "projects");
   nodes.filter((n) => n.kind === "skill").forEach((s) => {
     s.usedIn = !s.match ? [] : evidence
-      .filter((e) => s.match.split(" ").length > 1
-        ? e.text.toLowerCase().includes(s.match)
-        : new RegExp("\\b" + s.match.replace(/[-]/g, "\\-"), "i").test(e.text))
+      .filter((e) => s.match.split("|").some((m) => m.split(" ").length > 1
+        ? e.text.toLowerCase().includes(m)
+        : new RegExp("\\b" + m.replace(/[-]/g, "\\-"), "i").test(e.text)))
       .map((e) => e.id);
   });
 
   // Project stack chip → skill node.
   const STACK_LINKS = {
-    "Python (FastAPI)": "sk-fastapi", "FastAPI": "sk-fastapi", "React": "sk-react", "Docker": "sk-docker", "REST APIs": "sk-rest-apis",
-    "WebSockets": "sk-websockets", "GitHub Actions (CI/CD)": "sk-github-actions-ci-cd", "Python": "sk-python",
-    "FAISS (vector DB)": "sk-faiss-vector-db", "sentence-transformers": "sk-sentence-transformers",
-    "LangChain": "sk-langchain", "OpenAI API": "sk-openai-api", "Prompt Engineering": "sk-prompt-engineering",
-    "Python (Flask)": "sk-flask", "Flask": "sk-flask", "scikit-learn": "sk-scikit-learn", "Model deployment": "sk-model-deployment",
-    "REST API": "sk-rest-apis", "SQLite": "sk-sqlite", "Node.js": "sk-node-js", "Express": "sk-express", "Redis": "sk-redis",
-    "Gemini API": "sk-gemini-api", "LlamaIndex": "sk-llamaindex", "Groq · Llama 3.1": "sk-groq-llama-3-1", "pandas": "sk-pandas",
-    "TypeScript": "sk-typescript", "Tailwind CSS": "sk-tailwind-css", "JavaScript": "sk-javascript", "JWT": "sk-jwt",
-    "TOTP 2FA": "sk-totp-2fa", "Cryptography (AES / RSA)": "sk-cryptography-aes-rsa",
+    "Python": "sk-python", "Python (Flask)": "sk-fastapi-flask", "FastAPI": "sk-fastapi-flask", "Flask": "sk-fastapi-flask",
+    "scikit-learn": "sk-machine-learning", "LlamaIndex": "sk-llms-rag", "React": "sk-react",
+    "Node.js": "sk-node-js-redis", "Redis": "sk-node-js-redis", "SQLite": "sk-sql", "SQLAlchemy": "sk-sql",
   };
 
   const PROJECTS = nodes.filter((n) => n.cluster === "projects").map((n) => n.id);
@@ -278,7 +235,7 @@ window.PORTFOLIO = (function () {
     { ref: "profile", caption: "Who I am" },
     { ref: "exp-wipro", caption: "Where I've worked" },
     ...PROJECTS.map((id, i) => ({ ref: id, caption: `Project ${i + 1} of ${PROJECTS.length}` })),
-    { ref: "cluster:skills", caption: "Everything I work with" },
+    { ref: "cluster:skills", caption: "Core skills" },
     { ref: "edu", caption: "Education" },
     { ref: "cluster:certs", caption: "Certifications" },
     { ref: "contact", caption: "Let's talk" },
@@ -296,7 +253,7 @@ window.PORTFOLIO = (function () {
   // Headline numbers for the hero counters.
   const STATS = [
     { n: PROJECTS.length, label: "projects" },
-    { n: nodes.filter((n) => n.kind === "skill").length, label: "skills" },
+    { n: nodes.filter((n) => n.kind === "skill").length, label: "core skills" },
     { n: CERTS.length, label: "certifications" },
     { n: 1, label: "internship" },
   ];
