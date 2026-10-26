@@ -308,8 +308,7 @@
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.c = c.id;
-    const n = nodes.filter((x) => x.cluster === c.id).length;
-    b.innerHTML = `<i style="color:${c.color};background:${c.color}"></i>${esc(c.name)}<span class="n">${n}</span>`;
+    b.innerHTML = `<i style="color:${c.color};background:${c.color}"></i>${esc(c.name)}`;
     b.addEventListener("click", () => select(c.id === "profile" ? "profile" : c.id === "contact" ? "contact" : "cluster:" + c.id));
     legend.appendChild(b);
   });
