@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ragul's Latent Space</title>
+<meta name="description" content="Ragul — AI/ML Developer. An interactive 3D portfolio: explore my résumé as an embedding space and query it like a RAG system.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23070a12%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27%23f2b661%27/%3E%3Ccircle cx=%277%27 cy=%279%27 r=%272.5%27 fill=%27%23f07a68%27/%3E%3Ccircle cx=%2725%27 cy=%2710%27 r=%272.5%27 fill=%27%235ed3be%27/%3E%3Ccircle cx=%2724%27 cy=%2724%27 r=%272.5%27 fill=%27%236fb8ff%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="stage" aria-label="3D map of Ragul's résumé. Each point is a section, project or skill."></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="tip" role="status" aria-live="polite"></div>
+
+<header class="brand">
+  <p class="eyebrow">index · 54 chunks · 7 clusters</p>
+  <h1>RAGUL</h1>
+  <p class="role">AI / ML Developer · Model Deployment · Cloud Computing · LLM &amp; RAG Systems</p>
+</header>
+
+<nav class="actions" aria-label="Views">
+  <button id="tourBtn" class="btn btn-primary" type="button">▶ Guided tour</button>
+  <button id="docBtn" class="btn" type="button">Read résumé</button>
+</nav>
+
+<div class="legend" id="legend" aria-label="Jump to a section"></div>
+
+<div id="train" class="train" aria-hidden="true">
+  <span id="trainText">projecting 54 chunks → 3D</span>
+  <span class="bar"><i id="trainBar"></i></span>
+</div>
+
+<p class="hint" id="hint">drag to orbit · scroll or pinch to zoom · click any point</p>
+
+<form id="ask" class="ask" autocomplete="off">
+  <div class="sugg" id="sugg"></div>
+  <div class="askrow">
+    <label for="q" class="prompt">query&nbsp;›</label>
+    <input id="q" name="q" type="text" placeholder="Ask my résumé, e.g. “Have you used FAISS?”" aria-label="Ask a question about Ragul's résumé">
+    <button class="btn btn-primary" type="submit">Retrieve</button>
+  </div>
+  <ol class="pipe" id="pipe" aria-hidden="true">
+    <li>tokenize</li><li>embed</li><li>search</li><li>rank</li>
+  </ol>
+</form>
+
+<aside id="panel" class="panel" aria-live="polite" aria-label="Details">
+  <button class="close" id="panelClose" type="button" aria-label="Close details">✕</button>
+  <div id="panelBody"></div>
+</aside>
+
+<!-- Full résumé: the canonical text view. Everything in the 3D scene comes from this content. -->
+<section id="doc" class="doc" hidden aria-label="Full résumé">
+  <div class="doc-inner">
+    <div class="doc-top">
+      <button class="btn" id="docClose" type="button">← Back to 3D space</button>
+    </div>
+
+    <header class="doc-head">
+      <h2>RAGUL</h2>
+      <p class="role">AI / ML Developer · Model Deployment · Cloud Computing · LLM &amp; RAG Systems</p>
+      <p class="meta">
+        <span>✉ ragul.spiygen@gmail.com</span>
+        <span>+91 6369056122</span>
+        <span>Coimbatore, Tamil Nadu</span>
+        <a href="https://github.com/ragulspiygen-cmyk" target="_blank" rel="noopener">github.com/ragulspiygen-cmyk</a>
+        <a id="docLinkedin" href="#" target="_blank" rel="noopener" hidden>LinkedIn</a>
+      </p>
+    </header>
+
+    <section>
+      <h3>Professional Summary</h3>
+      <p>AI/ML Developer and Computer Science undergraduate with production-oriented experience building end-to-end ML pipelines, LLM-powered RAG systems, and deployed REST API services. Completed AI internship at Wipro; delivered three independent full-stack AI projects from model training to deployment. Seeking ML Engineering roles to apply MLOps practices and LLM/RAG expertise to real-world problems.</p>
+    </section>
+
+    <section>
+      <h3>Education</h3>
+      <div class="item">
+        <div class="item-head"><strong>B.Tech in Computer Science</strong> — Amrita School of Computing, Coimbatore <span class="when">Aug 2023 – Sep 2027</span></div>
+        <p>CGPA: 6.00 / 10 · <strong>Coursework:</strong> Data Structures &amp; Algorithms · Machine Learning · AI · Cloud Computing · Software Engineering · Computer Networks</p>
+      </div>
+    </section>
+
+    <section>
+      <h3>Experience</h3>
+      <div class="item">
+        <div class="item-head"><strong>Artificial Intelligence Intern</strong> — Wipro <span class="when">2024</span></div>
+        <ul>
+          <li>Built end-to-end ML pipelines (preprocessing → feature engineering → model training → model evaluation) on production datasets using Python, scikit-learn, and TensorFlow; applied AUC-ROC, F1, and accuracy metrics to validate outputs before deployment.</li>
+          <li>Developed classification and regression models for business automation; reduced manual data processing time through scripted MLOps-style workflows and collaborated cross-functionally to integrate AI solutions.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h3>Projects</h3>
+      <div class="item">
+        <div class="item-head"><strong>ZoomCab — Distributed Ride-Hailing System</strong> <span class="when">2026</span></div>
+        <ul>
+          <li>Engineered a full-stack platform (FastAPI + React) with real-time driver-rider matching, live GPS tracking, and dynamic fare calculation; containerised microservices with Docker and set up CI/CD via GitHub Actions.</li>
+          <li><strong>Stack:</strong> Python (FastAPI) · React · Docker · REST APIs · WebSockets · GitHub Actions (CI/CD) · Microservices</li>
+        </ul>
+      </div>
+      <div class="item">
+        <div class="item-head"><strong>Personal AI Agent — RAG-Based Document QA</strong> <span class="when">2025</span></div>
+        <ul>
+          <li>Built a production-style RAG pipeline — PDF/DOCX ingestion, sentence-transformer embeddings, FAISS vector database indexing, cosine similarity retrieval, and LangChain orchestration — delivering LLM-powered citation-aware responses using prompt engineering (chain-of-thought, few-shot).</li>
+          <li><strong>Stack:</strong> Python · FAISS (vector DB) · sentence-transformers · LangChain · OpenAI API · Prompt Engineering · PyMuPDF</li>
+        </ul>
+      </div>
+      <div class="item">
+        <div class="item-head"><strong>AI Chatbot (Twitter-Style) — Solo End-to-End</strong> <span class="when">Aug – Sep 2024</span></div>
+        <ul>
+          <li>Trained and deployed a custom scikit-learn model for intent/sentiment classification; served via Flask REST API endpoint with JWT authentication, real-time WebSocket messaging, and responsive front-end. Built and deployed solo.</li>
+          <li><strong>Stack:</strong> Python (Flask) · scikit-learn · Model deployment · REST API · JWT · WebSockets · SQLite</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h3>Technical Skills</h3>
+      <div class="skills-table">
+        <div><span>Languages</span><p>Python · C · C++ · SQL</p></div>
+        <div><span>AI / ML</span><p>PyTorch · TensorFlow · scikit-learn · NumPy · pandas · HuggingFace Transformers · sentence-transformers · FAISS (vector DB)</p></div>
+        <div><span>LLM &amp; Agents</span><p>RAG pipelines · LangChain · Prompt Engineering · LLM fine-tuning (LoRA) · OpenAI API · Embedding models</p></div>
+        <div><span>MLOps &amp; Deploy</span><p>Model deployment · Model evaluation · MLOps · Docker · Git · GitHub Actions (CI/CD) · REST APIs · Postman</p></div>
+        <div><span>Cloud &amp; Infra</span><p>AWS (Lambda, S3) · Azure · GCP (fundamentals) · Edge Computing · HuggingFace Spaces · API Agents</p></div>
+        <div><span>Frameworks &amp; DBs</span><p>FastAPI · Flask · React · WebSockets · MySQL · SQLite</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h3>Certifications</h3>
+      <ul>
+        <li>Artificial Intelligence &amp; Machine Learning — Wipro (Official Certificate)</li>
+        <li>Developing Serverless Solutions on AWS — Course Supplement (OCS)</li>
+        <li>Snowflake Certificate of Cloud Agent — 2025</li>
+      </ul>
+    </section>
+  </div>
+</section>
+
+<noscript><p class="noscript">This portfolio needs JavaScript for the 3D view. The full résumé is above.</p></noscript>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="data.js"></script>
+<script src="search.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
