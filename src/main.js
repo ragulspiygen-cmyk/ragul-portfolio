@@ -14,12 +14,64 @@
   // LinkedIn in the document view, if configured.
   if (P.CONTACT.linkedin) { const a = $("#docLinkedin"); a.href = P.CONTACT.linkedin; a.hidden = false; }
 
+  // ---------- hero: index stats, rotating role, counters ----------
+  const skillCount = P.nodes.filter((n) => n.kind === "skill").length;
+  $("#eyebrow").textContent = `index · ${P.nodes.length} chunks · ${P.CLUSTERS.length} clusters`;
+  $("#stats").innerHTML = P.STATS.map((s) => `<div><dt>${esc(s.label)}</dt><dd data-n="${s.n}">${REDUCED ? s.n : 0}</dd></div>`).join("");
+  if (!REDUCED) {
+    setTimeout(() => {
+      const els = [...document.querySelectorAll("#stats dd")];
+      const t0 = performance.now(), dur = 1400;
+      const tick = (now) => {
+        const e = 1 - Math.pow(1 - Math.min(1, (now - t0) / dur), 3);
+        els.forEach((el) => (el.textContent = Math.round(+el.dataset.n * e)));
+        if (e < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }, 1800);
+  }
+  {
+    const el = $("#roleRot");
+    let ri = 0;
+    const type = (word, done) => {
+      let i = 0;
+      const step = () => { el.textContent = word.slice(0, ++i); if (i < word.length) setTimeout(step, 38); else done(); };
+      step();
+    };
+    const erase = (done) => {
+      const step = () => { el.textContent = el.textContent.slice(0, -1); if (el.textContent) setTimeout(step, 22); else done(); };
+      step();
+    };
+    const cycle = () => setTimeout(() => erase(() => { ri = (ri + 1) % P.ROLES.length; type(P.ROLES[ri], cycle); }), 2600);
+    el.textContent = P.ROLES[0];
+    if (!REDUCED) cycle();
+  }
+
+  // ---------- toast ----------
+  const toastEl = $("#toast");
+  let toastT = 0;
+  function toast(msg) {
+    toastEl.textContent = msg; toastEl.classList.add("on");
+    clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove("on"), 1800);
+  }
+
   // ---------- document view (works with or without WebGL) ----------
   const doc = $("#doc");
+  const ghIcon = `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>`;
+  $("#docSummary").textContent = P.byId.profile.paras.join(" ");
+  $("#docProjects").innerHTML = P.PROJECTS.map((id) => {
+    const n = P.byId[id];
+    return `<div class="item"><div class="item-head"><strong>${esc(n.title)} — ${esc(n.sub)}</strong>` +
+      `${n.repo ? `<a class="repo" href="${esc(n.repo)}" target="_blank" rel="noopener">${ghIcon} code</a>` : ""}` +
+      `<span class="when">${esc(n.when || "")}</span></div><ul>${n.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}` +
+      `<li><strong>Stack:</strong> ${n.stack.map(esc).join(" · ")}</li></ul></div>`;
+  }).join("");
+  $("#docSkills").innerHTML = P.SKILLS.map((c) => `<div><span>${esc(c.name)}</span><p>${c.items.map((i) => esc(i[0])).join(" · ")}</p></div>`).join("");
   function openDoc() { doc.hidden = false; doc.scrollTop = 0; $("#docClose").focus(); }
   function closeDoc() { doc.hidden = true; $("#docBtn").focus(); }
   $("#docBtn").addEventListener("click", openDoc);
   $("#docClose").addEventListener("click", closeDoc);
+  $("#docPrint").addEventListener("click", () => window.print());
 
   // ---------- WebGL setup ----------
   const canvas = $("#stage");
@@ -54,7 +106,7 @@
   P.CLUSTERS.forEach((c) => {
     const members = nodes.filter((n) => n.cluster === c.id && n.kind !== "skill" && n.kind !== "cat");
     members.forEach((n, i) => {
-      n.pos = members.length === 1 ? c.center.slice() : add(c.center, fib(i, members.length, 5.5).map((v) => v + gauss() * 0.6));
+      n.pos = members.length === 1 ? c.center.slice() : add(c.center, fib(i, members.length, Math.max(5.5, members.length * 1.45)).map((v) => v + gauss() * 0.6));
     });
   });
   const cats = nodes.filter((n) => n.kind === "cat");
@@ -65,10 +117,13 @@
     const kids = nodes.filter((n) => n.parent === cn.id);
     kids.forEach((k, j) => (k.pos = add(cn.pos, fib(j, kids.length, 3.6).map((v) => v + gauss() * 0.35))));
   });
-  const clusterCentroid = {};
+  const clusterCentroid = {}, clusterLift = {};
   P.CLUSTERS.forEach((c) => {
     const m = nodes.filter((n) => n.cluster === c.id);
     clusterCentroid[c.id] = [0, 1, 2].map((k) => m.reduce((s, n) => s + n.pos[k], 0) / m.length);
+    // Cluster label floats just above the highest member.
+    const top = Math.max(...m.map((n) => n.pos[1])) - clusterCentroid[c.id][1];
+    clusterLift[c.id] = c.id === "skills" ? 12 : m.length === 1 ? 6 : Math.max(9, top + 4);
   });
 
   // ---------- point material: soft glowing discs that "converge" during the intro ----------
@@ -87,6 +142,7 @@
           gl_PointSize = aSize * uPR * (240.0 / -mv.z);
           gl_Position = projectionMatrix * mv;
           vC = aColor; vA = aAlpha;
+          ${drift ? "vA *= 0.7 + 0.3*sin(uT*(0.8+aSeed*1.6) + aSeed*40.0);" : ""}
         }`,
       fragmentShader: `
         varying vec3 vC; varying float vA;
@@ -182,6 +238,14 @@
   scene.add(hiLines);
   let hiLinks = []; // [fromRef, toRef, color]
 
+  // Data pulses: bright points that travel along each highlighted link.
+  const PULSES = 2;
+  const pulsePts = makePoints(MAXH * PULSES, () => ({ p: [0, 0, 0], s: [0, 0, 0], c: "#ffffff", size: 0, a: 1 }), false);
+  pulsePts.material.uniforms.uP.value = 1;
+  const pPos = pulsePts.geometry.getAttribute("position");
+  const pCol = pulsePts.geometry.getAttribute("aColor");
+  const pSize = pulsePts.geometry.getAttribute("aSize");
+
   // Query point.
   const qPts = makePoints(1, () => ({ p: [0, 0, 0], s: [0, 0, 0], c: "#ffffff", size: 0.01, a: 1 }), false);
   qPts.material.uniforms.uP.value = 1;
@@ -200,10 +264,10 @@
   };
 
   // ---------- camera rig: damped orbit around a moving target ----------
-  const rig = { theta: 0.55, phi: 1.25, r: 92, tx: 0, ty: -7, tz: 0, ox: 0, oy: 0 };
-  const goal = { theta: 0.55, phi: 1.25, r: 92, tx: 0, ty: -7, tz: 0, ox: 0, oy: 0 };
+  const rig = { theta: 0.55, phi: 1.25, r: 100, tx: 0, ty: -6, tz: 0, ox: 0, oy: 0 };
+  const goal = { theta: 0.55, phi: 1.25, r: 100, tx: 0, ty: -6, tz: 0, ox: 0, oy: 0 };
   if (!REDUCED) rig.r = 160;
-  const homeR = () => (isPhone() ? 125 : 92);
+  const homeR = () => (isPhone() ? 125 : 100);
   goal.r = homeR();
   function flyTo(p, r) { goal.tx = p[0]; goal.ty = p[1]; goal.tz = p[2]; goal.r = isPhone() && r < 100 ? r * 1.5 : r; }
 
@@ -274,7 +338,7 @@
       h += `<h2 class="p-title">${esc(n.title)}</h2><p class="p-sub">${esc(n.sub)}</p>`;
       h += `<p class="p-meta"><span><b>${esc(P.CONTACT.location)}</b></span><span>Open to ML Engineering roles</span></p>`;
       h += `<h4>Professional summary</h4>` + n.paras.map((p) => `<p>${esc(p)}</p>`).join("");
-      h += `<h4>Explore</h4>` + ["exp-wipro", "proj-zoomcab", "proj-rag", "proj-chatbot", "edu", "contact"].map((id) => linkBtn(id)).join("");
+      h += `<h4>Explore</h4>` + ["exp-wipro", ...P.PROJECTS, "edu", "contact"].map((id) => linkBtn(id)).join("");
     } else if (n.kind === "skill") {
       const cat = P.byId[n.parent];
       h += kicker("skills", cat.title);
@@ -301,6 +365,7 @@
       if (n.facts || n.when) {
         h += `<p class="p-meta">${n.when ? `<span>${esc(n.when)}</span>` : ""}${(n.facts || []).map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join("")}</p>`;
       }
+      if (n.repo) h += `<a class="btn btn-repo" href="${esc(n.repo)}" target="_blank" rel="noopener">${ghIcon} View code on GitHub ↗</a>`;
       if (n.bullets) h += `<h4>${n.cluster === "projects" ? "What I built" : "What I did"}</h4><ul>${n.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`;
       if (n.stack) h += `<h4>Stack</h4><div class="tags">${n.stack.map((s) => skillTag(s, P.STACK_LINKS[s])).join("")}</div>`;
       if (n.coursework) h += `<h4>Coursework</h4><div class="tags">${n.coursework.map((s) => skillTag(s)).join("")}</div>`;
@@ -309,7 +374,7 @@
         h += `<h4>Skills applied</h4><div class="tags">${used.map((s) => skillTag(s.title, s.id)).join("")}</div>`;
       }
       if (n.cluster === "certs") {
-        h += `<h4>All certifications</h4>` + ["cert-wipro", "cert-aws", "cert-snowflake"].filter((id) => id !== n.id).map((id) => linkBtn(id)).join("");
+        h += `<h4>All certifications</h4>` + P.CERTS.filter((id) => id !== n.id).map((id) => linkBtn(id)).join("");
       }
     }
     return h;
@@ -321,7 +386,7 @@
     panel.style.setProperty("--kc", c.color);
     let h = kicker(cid, "cluster");
     if (cid === "skills") {
-      h += `<h2 class="p-title">Technical skills</h2><p class="p-sub">38 skills in 6 groups. Click any skill to see where I used it.</p>`;
+      h += `<h2 class="p-title">Technical skills</h2><p class="p-sub">${skillCount} skills in ${P.SKILLS.length} groups. Click any skill to see where I used it.</p>`;
       P.SKILLS.forEach((cat) => {
         h += `<h4>${esc(cat.name)}</h4><div class="tags">${cat.items.map(([s]) => skillTag(s, skillId(s))).join("")}</div>`;
       });
@@ -360,7 +425,7 @@
     const cp = e.target.closest("[data-copy]");
     if (cp) {
       const v = cp.dataset.copy;
-      const done = () => { cp.textContent = "Copied"; setTimeout(() => (cp.textContent = "Copy"), 1400); };
+      const done = () => { cp.textContent = "Copied"; toast("Copied " + v); setTimeout(() => (cp.textContent = "Copy"), 1400); };
       try { navigator.clipboard.writeText(v).then(done, () => selectText(cp)); } catch (_) { selectText(cp); }
     }
   });
@@ -393,7 +458,7 @@
       } else if (n.stack || n.cluster === "experience") {
         nodes.filter((s) => s.kind === "skill" && s.usedIn.includes(n.id)).forEach((s) => { rel.add(s.id); hiLinks.push([n.id, s.id, clusterById.skills.color]); });
       } else if (n.kind === "hub") {
-        ["exp-wipro", "proj-zoomcab", "proj-rag", "proj-chatbot", "edu", "contact"].forEach((id) => { rel.add(id); hiLinks.push([n.id, id, color(id)]); });
+        ["exp-wipro", ...P.PROJECTS, "edu", "contact"].forEach((id) => { rel.add(id); hiLinks.push([n.id, id, color(id)]); });
       }
       focusSet = rel;
       const p = cur(nodeIndex[n.id]);
@@ -511,6 +576,11 @@
     return best;
   }
   const tip = $("#tip");
+  const mouse = { x: 0, y: 0 }, par = { x: 0, y: 0 };
+  if (!REDUCED) window.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    mouse.x = (e.clientX / W) * 2 - 1; mouse.y = (e.clientY / H) * 2 - 1;
+  });
   canvas.addEventListener("pointerdown", (e) => {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -606,8 +676,13 @@
     if (!REDUCED && idleT > 5 && !panelOpen && pointers.size === 0) goal.theta += dt * 0.05;
     const f = k(dt, 3.2);
     for (const key in goal) rig[key] += (goal[key] - rig[key]) * f;
-    const sp = Math.sin(rig.phi);
-    camera.position.set(rig.tx + rig.r * sp * Math.sin(rig.theta), rig.ty + rig.r * Math.cos(rig.phi), rig.tz + rig.r * sp * Math.cos(rig.theta));
+    // Subtle parallax toward the mouse when nobody is dragging.
+    const pf = k(dt, 2);
+    par.x += ((pointers.size ? 0 : mouse.x * 0.05) - par.x) * pf;
+    par.y += ((pointers.size ? 0 : mouse.y * 0.035) - par.y) * pf;
+    const th = rig.theta + par.x, ph = rig.phi + par.y;
+    const sp = Math.sin(ph);
+    camera.position.set(rig.tx + rig.r * sp * Math.sin(th), rig.ty + rig.r * Math.cos(ph), rig.tz + rig.r * sp * Math.cos(th));
     camera.lookAt(rig.tx, rig.ty, rig.tz);
     camera.setViewOffset(W, H, rig.ox, rig.oy, W, H);
 
@@ -641,6 +716,20 @@
     hiGeo.setDrawRange(0, nL * 2);
     hiGeo.attributes.position.needsUpdate = true; hiGeo.attributes.color.needsUpdate = true;
     hiMat.opacity += ((nL ? 0.75 : 0) - hiMat.opacity) * k(dt, 5);
+
+    // Pulses flow from the selected chunk (or query) out to each linked chunk.
+    for (let i = 0; i < MAXH * PULSES; i++) {
+      const li = i % MAXH, j = (i / MAXH) | 0;
+      if (li < nL && !REDUCED) {
+        const [a, b, c] = hiLinks[li];
+        const pa = refPos(a), pb = refPos(b);
+        const t = (clock * 0.55 + li * 0.137 + j / PULSES) % 1;
+        pPos.setXYZ(i, pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t, pa[2] + (pb[2] - pa[2]) * t);
+        tmp.set(c); pCol.setXYZ(i, Math.min(1, tmp.r * 1.4), Math.min(1, tmp.g * 1.4), Math.min(1, tmp.b * 1.4));
+        pSize.array[i] = 3.4 * hiMat.opacity * Math.sin(Math.PI * t);
+      } else pSize.array[i] = 0;
+    }
+    pPos.needsUpdate = true; pCol.needsUpdate = true; pSize.needsUpdate = true;
 
     // Query vector.
     qPos.setXYZ(0, qAt[0], qAt[1], qAt[2]); qPos.needsUpdate = true;
@@ -676,7 +765,7 @@
     }
     clusterLabels.forEach(({ c, el }) => {
       const p = clusterCentroid[c.id];
-      const top = [p[0], p[1] + (c.id === "skills" ? 12 : 9), p[2]];
+      const top = [p[0], p[1] + clusterLift[c.id], p[2]];
       const s = project(top);
       const vis = showAll && s.z < 1 && !(selected && selected === "cluster:" + c.id);
       el.style.opacity = vis ? (focusSet ? 0.55 : 1) : 0;

@@ -2,6 +2,7 @@
    Edit this file to update the portfolio. Set LINKEDIN to your profile URL to show it. */
 window.PORTFOLIO = (function () {
   const LINKEDIN = ""; // e.g. "https://www.linkedin.com/in/your-handle"
+  const GH = "https://github.com/ragulspiygen-cmyk";
 
   const CLUSTERS = [
     { id: "profile",    name: "Profile",        color: "#f4ebd9", center: [0, 2, 0] },
@@ -17,10 +18,19 @@ window.PORTFOLIO = (function () {
     email: "ragul.spiygen@gmail.com",
     phone: "+91 6369056122",
     location: "Coimbatore, Tamil Nadu",
-    github: "https://github.com/ragulspiygen-cmyk",
+    github: GH,
     githubLabel: "github.com/ragulspiygen-cmyk",
     linkedin: LINKEDIN,
   };
+
+  // Rotating taglines under the name.
+  const ROLES = [
+    "AI / ML Developer",
+    "LLM & RAG Systems",
+    "Distributed Backends",
+    "Security Engineering",
+    "Model Deployment · Cloud",
+  ];
 
   const nodes = [
     {
@@ -29,7 +39,7 @@ window.PORTFOLIO = (function () {
       sub: "AI / ML Developer · Model Deployment · Cloud Computing · LLM & RAG Systems",
       paras: [
         "AI/ML Developer and Computer Science undergraduate with production-oriented experience building end-to-end ML pipelines, LLM-powered RAG systems, and deployed REST API services.",
-        "Completed AI internship at Wipro; delivered three independent full-stack AI projects from model training to deployment.",
+        "Completed AI internship at Wipro; built six full-stack projects spanning RAG agents, distributed systems, applied cryptography and productivity tools.",
         "Seeking ML Engineering roles to apply MLOps practices and LLM/RAG expertise to real-world problems.",
       ],
       keywords: "summary about who are you introduction profile ml engineer looking seeking role hire",
@@ -48,21 +58,63 @@ window.PORTFOLIO = (function () {
       id: "proj-zoomcab", cluster: "projects", kind: "major",
       title: "ZoomCab", label: "ZoomCab",
       sub: "Distributed Ride-Hailing System", when: "2026",
+      repo: GH + "/Distributed-uber-system-",
       bullets: [
-        "Engineered a full-stack platform (FastAPI + React) with real-time driver-rider matching, live GPS tracking, and dynamic fare calculation; containerised microservices with Docker and set up CI/CD via GitHub Actions.",
+        "Engineered an Uber-style platform on distributed-systems fundamentals: Bully-algorithm leader election with Redis heartbeats, Redis GEO nearest-driver search with a Haversine fallback, and atomic Redis Lua locks that make double-booking a driver impossible.",
+        "Decoupled ride matching, ratings and loyalty through a Redis pub/sub event bus; added real-time surge pricing per geo-fenced region, live Socket.io tracking and a Gemini-powered AI concierge.",
+        "Shipped 20+ rider and driver screens in React with Leaflet maps, plus a Python orchestrator that launches the stack and simulated rider/driver bots.",
       ],
-      stack: ["Python (FastAPI)", "React", "Docker", "REST APIs", "WebSockets", "GitHub Actions (CI/CD)", "Microservices"],
-      keywords: "ride hailing cab taxi uber distributed system full stack project",
+      stack: ["Node.js", "Express", "Redis", "WebSockets", "React", "Leaflet", "Python", "Gemini API"],
+      keywords: "ride hailing cab taxi uber distributed system leader election bully geospatial lock pubsub surge full stack project",
+    },
+    {
+      id: "proj-evidence", cluster: "projects", kind: "major",
+      title: "Digital Evidence Chain-of-Custody", label: "Evidence Vault",
+      sub: "Tamper-Evident Forensics Platform", when: "2026",
+      repo: GH + "/Digital-Evidence-Chain-of-Custody-Management-System",
+      bullets: [
+        "Built a forensic evidence vault where every file is SHA-256 hashed and encrypted at rest with a per-file AES-256-GCM key wrapped by an RSA system key.",
+        "Every custody action is digitally signed with the actor's RSA private key; on-demand verification decrypts, re-hashes and checks signatures, flagging any tampering as COMPROMISED.",
+        "Added TOTP two-factor login, four-role RBAC, an anomaly monitor that auto-locks evidence on suspicious access, key rotation, and one-click PDF forensic reports.",
+      ],
+      stack: ["FastAPI", "React", "SQLAlchemy", "Cryptography (AES / RSA)", "JWT", "TOTP 2FA", "ReportLab"],
+      keywords: "security cybersecurity forensic forensics evidence encryption crypto aes rsa signature tamper integrity custody 2fa otp rbac project",
     },
     {
       id: "proj-rag", cluster: "projects", kind: "major",
-      title: "Personal AI Agent", label: "Personal AI Agent · RAG",
+      title: "PDF Reader AI Agent", label: "AI Agent · RAG",
       sub: "RAG-Based Document QA", when: "2025",
+      repo: GH + "/PDF_reader_-Ai_Agent",
       bullets: [
-        "Built a production-style RAG pipeline — PDF/DOCX ingestion, sentence-transformer embeddings, FAISS vector database indexing, cosine similarity retrieval, and LangChain orchestration — delivering LLM-powered citation-aware responses using prompt engineering (chain-of-thought, few-shot).",
+        "Built a retrieval-augmented agent that answers questions grounded strictly in a PDF: LlamaIndex ingestion, sentence-transformer (MiniLM) embeddings, a vector index with top-6 similarity retrieval, and Groq-hosted Llama 3.1 generation.",
+        "Routed structured questions to a Pandas query engine that turns natural language into executable DataFrame code, and exposed a note-saving FunctionTool for agent actions.",
       ],
-      stack: ["Python", "FAISS (vector DB)", "sentence-transformers", "LangChain", "OpenAI API", "Prompt Engineering", "PyMuPDF"],
-      keywords: "rag retrieval augmented generation document question answering agent llm genai project",
+      stack: ["Python", "LlamaIndex", "sentence-transformers", "Groq · Llama 3.1", "pandas", "Prompt Engineering"],
+      keywords: "rag retrieval augmented generation document pdf question answering agent llm genai llamaindex groq llama embeddings project",
+    },
+    {
+      id: "proj-vault", cluster: "projects", kind: "major",
+      title: "Zero Vault", label: "Zero Vault",
+      sub: "Client-Side Password Manager", when: "2026",
+      repo: GH + "/Secure-Password-Manager",
+      bullets: [
+        "Built an offline-first password vault in a 7-day team sprint: master-password lock screen with panic lock, full credential CRUD, favourites, search and one-click copy.",
+        "Wrote a strength-aware password generator with a unit-tested core (Vitest), light/dark mode with six accent themes, and responsive glassmorphism UI.",
+      ],
+      stack: ["React", "TypeScript", "Tailwind CSS", "Vitest"],
+      keywords: "password manager vault security generator frontend typescript team sprint project",
+    },
+    {
+      id: "proj-taskmaster", cluster: "projects", kind: "major",
+      title: "TaskMaster", label: "TaskMaster",
+      sub: "Daily Task Tracking System", when: "2026",
+      repo: GH + "/Web-Based-Daily-Task-Tracking-System-for-Productivity-Enhancement",
+      bullets: [
+        "Built a productivity web app with categorised lists, priorities, tags, search, a progress dashboard and an AI assistant chat panel.",
+        "Scheduled an APScheduler cron job that pushes each user a morning summary of tasks due today through ntfy push notifications.",
+      ],
+      stack: ["Flask", "SQLAlchemy", "APScheduler", "REST API", "JavaScript", "SQLite"],
+      keywords: "task tracker todo productivity reminders notifications scheduler cron dashboard project",
     },
     {
       id: "proj-chatbot", cluster: "projects", kind: "major",
@@ -110,7 +162,7 @@ window.PORTFOLIO = (function () {
 
   const SKILLS = [
     { id: "cat-lang", name: "Languages", items: [
-      ["Python", "python"], ["C", ""], ["C++", ""], ["SQL", "sqlite"],
+      ["Python", "python"], ["JavaScript", "javascript"], ["TypeScript", "typescript"], ["C", ""], ["C++", ""], ["SQL", "sqlite"],
     ]},
     { id: "cat-aiml", name: "AI / ML", items: [
       ["PyTorch", "pytorch"], ["TensorFlow", "tensorflow"], ["scikit-learn", "scikit-learn"], ["NumPy", "numpy"],
@@ -118,8 +170,9 @@ window.PORTFOLIO = (function () {
       ["FAISS (vector DB)", "faiss"],
     ]},
     { id: "cat-llm", name: "LLM & Agents", items: [
-      ["RAG pipelines", "rag pipeline"], ["LangChain", "langchain"], ["Prompt Engineering", "prompt engineering"],
-      ["LLM fine-tuning (LoRA)", "lora"], ["OpenAI API", "openai"], ["Embedding models", "embedding"],
+      ["RAG pipelines", "retrieval"], ["LlamaIndex", "llamaindex"], ["LangChain", "langchain"], ["Prompt Engineering", "prompt engineering"],
+      ["LLM fine-tuning (LoRA)", "lora"], ["OpenAI API", "openai"], ["Groq · Llama 3.1", "groq"], ["Gemini API", "gemini"],
+      ["Embedding models", "embedding"],
     ]},
     { id: "cat-mlops", name: "MLOps & Deploy", items: [
       ["Model deployment", "deploy"], ["Model evaluation", "evaluation"], ["MLOps", "mlops"], ["Docker", "docker"],
@@ -130,20 +183,27 @@ window.PORTFOLIO = (function () {
       ["HuggingFace Spaces", "huggingface spaces"], ["API Agents", "agent"],
     ]},
     { id: "cat-fw", name: "Frameworks & DBs", items: [
-      ["FastAPI", "fastapi"], ["Flask", "flask"], ["React", "react"], ["WebSockets", "websocket"],
-      ["MySQL", "mysql"], ["SQLite", "sqlite"],
+      ["FastAPI", "fastapi"], ["Flask", "flask"], ["Node.js", "node"], ["Express", "express"], ["React", "react"],
+      ["Tailwind CSS", "tailwind"], ["WebSockets", "websocket"], ["Redis", "redis"], ["MySQL", "mysql"], ["SQLite", "sqlite"],
+    ]},
+    { id: "cat-sec", name: "Security", items: [
+      ["Cryptography (AES / RSA)", "aes"], ["Digital signatures", "signed"], ["JWT", "jwt"], ["TOTP 2FA", "totp"],
+      ["RBAC", "rbac"],
     ]},
   ];
 
   // Extra search words per skill so natural questions find them.
   const SKILL_ALIASES = {
-    "Python": "programming language", "C": "programming language", "C++": "cpp programming language",
+    "Python": "programming language", "JavaScript": "js programming language web", "TypeScript": "ts typed javascript",
+    "C": "programming language", "C++": "cpp programming language",
     "SQL": "database query", "PyTorch": "deep learning neural network", "TensorFlow": "deep learning neural network keras",
     "scikit-learn": "sklearn machine learning classical", "NumPy": "numerical arrays", "pandas": "dataframes data analysis",
-    "HuggingFace Transformers": "transformers nlp hugging face", "sentence-transformers": "embeddings semantic",
+    "HuggingFace Transformers": "transformers nlp hugging face", "sentence-transformers": "embeddings semantic minilm",
     "FAISS (vector DB)": "vector database similarity search index",
-    "RAG pipelines": "retrieval augmented generation", "LangChain": "llm orchestration agents",
-    "Prompt Engineering": "prompting chain-of-thought few-shot", "LLM fine-tuning (LoRA)": "finetune fine tune peft",
+    "RAG pipelines": "retrieval augmented generation", "LlamaIndex": "llama index rag framework vector index",
+    "LangChain": "llm orchestration agents", "Groq · Llama 3.1": "llama meta open source llm inference",
+    "Gemini API": "google gemini llm", "Prompt Engineering": "prompting chain-of-thought few-shot",
+    "LLM fine-tuning (LoRA)": "finetune fine tune peft",
     "OpenAI API": "gpt llm", "Embedding models": "embeddings vectors semantic",
     "Model deployment": "deploy production serving", "Model evaluation": "metrics auc-roc f1 accuracy",
     "MLOps": "pipelines automation devops", "Docker": "containers containerisation devops",
@@ -151,8 +211,14 @@ window.PORTFOLIO = (function () {
     "REST APIs": "api backend http", "Postman": "api testing",
     "AWS (Lambda, S3)": "amazon cloud lambda s3 serverless", "Azure": "microsoft cloud", "GCP (fundamentals)": "google cloud",
     "Edge Computing": "edge iot", "HuggingFace Spaces": "hosting demos", "API Agents": "agents tools",
-    "FastAPI": "python backend api", "Flask": "python backend api", "React": "frontend javascript ui",
-    "WebSockets": "real-time realtime streaming", "MySQL": "database sql", "SQLite": "database sql",
+    "FastAPI": "python backend api", "Flask": "python backend api", "Node.js": "nodejs javascript backend",
+    "Express": "expressjs node backend api", "React": "frontend javascript ui", "Tailwind CSS": "css styling frontend",
+    "WebSockets": "real-time realtime streaming socket.io", "Redis": "cache in-memory geo pubsub lock",
+    "MySQL": "database sql", "SQLite": "database sql",
+    "Cryptography (AES / RSA)": "encryption encrypt crypto security aes rsa hashing sha-256",
+    "Digital signatures": "signing signature rsa integrity security",
+    "JWT": "json web token authentication auth", "TOTP 2FA": "two factor otp authentication mfa",
+    "RBAC": "role based access control permissions authorization",
   };
 
   // Expand skills into nodes.
@@ -194,20 +260,24 @@ window.PORTFOLIO = (function () {
 
   // Project stack chip → skill node.
   const STACK_LINKS = {
-    "Python (FastAPI)": "sk-fastapi", "React": "sk-react", "Docker": "sk-docker", "REST APIs": "sk-rest-apis",
+    "Python (FastAPI)": "sk-fastapi", "FastAPI": "sk-fastapi", "React": "sk-react", "Docker": "sk-docker", "REST APIs": "sk-rest-apis",
     "WebSockets": "sk-websockets", "GitHub Actions (CI/CD)": "sk-github-actions-ci-cd", "Python": "sk-python",
     "FAISS (vector DB)": "sk-faiss-vector-db", "sentence-transformers": "sk-sentence-transformers",
     "LangChain": "sk-langchain", "OpenAI API": "sk-openai-api", "Prompt Engineering": "sk-prompt-engineering",
-    "Python (Flask)": "sk-flask", "scikit-learn": "sk-scikit-learn", "Model deployment": "sk-model-deployment",
-    "REST API": "sk-rest-apis", "SQLite": "sk-sqlite",
+    "Python (Flask)": "sk-flask", "Flask": "sk-flask", "scikit-learn": "sk-scikit-learn", "Model deployment": "sk-model-deployment",
+    "REST API": "sk-rest-apis", "SQLite": "sk-sqlite", "Node.js": "sk-node-js", "Express": "sk-express", "Redis": "sk-redis",
+    "Gemini API": "sk-gemini-api", "LlamaIndex": "sk-llamaindex", "Groq · Llama 3.1": "sk-groq-llama-3-1", "pandas": "sk-pandas",
+    "TypeScript": "sk-typescript", "Tailwind CSS": "sk-tailwind-css", "JavaScript": "sk-javascript", "JWT": "sk-jwt",
+    "TOTP 2FA": "sk-totp-2fa", "Cryptography (AES / RSA)": "sk-cryptography-aes-rsa",
   };
+
+  const PROJECTS = nodes.filter((n) => n.cluster === "projects").map((n) => n.id);
+  const CERTS = nodes.filter((n) => n.cluster === "certs").map((n) => n.id);
 
   const TOUR = [
     { ref: "profile", caption: "Who I am" },
     { ref: "exp-wipro", caption: "Where I've worked" },
-    { ref: "proj-zoomcab", caption: "Project 1 of 3" },
-    { ref: "proj-rag", caption: "Project 2 of 3" },
-    { ref: "proj-chatbot", caption: "Project 3 of 3" },
+    ...PROJECTS.map((id, i) => ({ ref: id, caption: `Project ${i + 1} of ${PROJECTS.length}` })),
     { ref: "cluster:skills", caption: "Everything I work with" },
     { ref: "edu", caption: "Education" },
     { ref: "cluster:certs", caption: "Certifications" },
@@ -217,11 +287,19 @@ window.PORTFOLIO = (function () {
   const SUGGESTIONS = [
     "Have you built RAG systems?",
     "What did you do at Wipro?",
+    "Security & encryption",
+    "Distributed systems",
     "Which cloud platforms?",
-    "Real-time / WebSockets",
-    "Docker and CI/CD",
     "How can I contact you?",
   ];
 
-  return { CLUSTERS, CONTACT, nodes, byId, SKILLS, STACK_LINKS, TOUR, SUGGESTIONS };
+  // Headline numbers for the hero counters.
+  const STATS = [
+    { n: PROJECTS.length, label: "projects" },
+    { n: nodes.filter((n) => n.kind === "skill").length, label: "skills" },
+    { n: CERTS.length, label: "certifications" },
+    { n: 1, label: "internship" },
+  ];
+
+  return { CLUSTERS, CONTACT, ROLES, nodes, byId, SKILLS, STACK_LINKS, PROJECTS, CERTS, TOUR, SUGGESTIONS, STATS };
 })();

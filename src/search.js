@@ -25,7 +25,15 @@ window.Retriever = (function () {
     chatbot: "chatbot sentiment intent", bot: "chatbot",
     deep: "pytorch tensorflow", neural: "pytorch tensorflow", container: "docker",
     project: "project", projects: "project", skill: "skills", tool: "skills",
-    language: "languages python", languages: "python cpp sql",
+    language: "languages python", languages: "python cpp sql javascript typescript",
+    security: "encryption cryptography aes rsa signature tamper jwt totp rbac", secure: "security encryption",
+    encryption: "aes rsa cryptography security", crypto: "cryptography aes rsa", cybersecurity: "security forensic encryption",
+    forensic: "evidence custody tamper", evidence: "forensic custody", hash: "sha integrity", auth: "jwt totp authentication",
+    distributed: "leader election redis lock pubsub zoomcab", system: "distributed", scalable: "distributed redis",
+    redis: "geo lock pubsub cache", node: "nodejs express", javascript: "node react typescript", typescript: "react",
+    password: "vault generator", vault: "password", task: "taskmaster productivity", todo: "task taskmaster",
+    productivity: "taskmaster task", reminder: "scheduler notification", agent: "rag llamaindex tool",
+    llama: "groq llamaindex", groq: "llama", gemini: "llm concierge", github: "code repository",
   };
 
   function norm(s) {
