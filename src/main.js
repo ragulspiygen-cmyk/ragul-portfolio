@@ -120,11 +120,12 @@
 
   P.CLUSTERS.forEach((c) => {
     const members = nodes.filter((n) => n.cluster === c.id && n.kind !== "skill" && n.kind !== "cat");
-    if (c.id === "projects" || c.id === "certs") { // gallery rows of three, so nothing hides behind a neighbour
+    if (c.id === "projects" || c.id === "certs") { // projects: gallery rows of three. certificates: one row. Nothing hides behind a neighbour.
+      if (c.id === "certs") { members.forEach((n, i) => (n.pos = add(c.center, seen([(i - (members.length - 1) / 2) * (PHONE ? 11.5 : 10.4), 0, 0])))); return; }
       const rows = Math.ceil(members.length / 3);
       members.forEach((n, i) => {
         const row = Math.floor(i / 3), col = i % 3 - 1;
-        n.pos = add(c.center, seen([col * (c.id === "certs" ? 12.5 : 13) + (rows > 1 && !PHONE ? (row % 2 ? 2 : -2) : 0), ((rows - 1) / 2 - row) * (PHONE ? 12.4 : 12) + (col ? 0 : 1.2), (col ? -1 : 2.5) + (row % 2 ? 2 : -1)]));
+        n.pos = add(c.center, seen([col * 13 + (rows > 1 && !PHONE ? (row % 2 ? 2 : -2) : 0), ((rows - 1) / 2 - row) * (PHONE ? 12.4 : 12) + (col ? 0 : 1.2), (col ? -1 : 2.5) + (row % 2 ? 2 : -1)]));
       });
       return;
     }
@@ -462,10 +463,12 @@
         h += `<p class="p-meta">${n.when ? `<span>${esc(n.when)}</span>` : ""}${n.team ? `<span>${esc(n.team)}</span>` : ""}${(n.facts || []).map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join("")}</p>`;
       }
       if (n.repo) h += `<a class="btn btn-repo" href="${esc(n.repo)}" target="_blank" rel="noopener">${ghIcon} View code on GitHub ↗</a>`;
+      if (n.link) h += `<a class="btn btn-repo" href="${esc(n.link.url)}" target="_blank" rel="noopener">${esc(n.link.label)} ↗</a>`;
       if (n.why) h += `<p class="why">${esc(n.why)}</p>`;
       if (n.metrics) h += `<dl class="metrics">${n.metrics.map(([k, l]) => `<div><dt>${esc(l)}</dt><dd>${esc(k)}</dd></div>`).join("")}</dl>`;
       if (n.flow) h += `<h4>How it works</h4><ol class="flow">${n.flow.map((f) => `<li>${esc(f)}</li>`).join("")}</ol>`;
-      if (n.bullets) h += `<h4>${n.cluster === "projects" ? "What I built" : "What I did"}</h4><ul>${n.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`;
+      if (n.image) h += `<figure class="cert"><a href="${esc(n.image.src)}" target="_blank" rel="noopener"><img src="${esc(n.image.src)}" width="${n.image.w}" height="${n.image.h}" alt="${esc(n.image.alt)}"></a><figcaption>${esc(n.image.caption)}</figcaption></figure>`;
+      if (n.bullets) h += `<h4>${n.cluster === "projects" ? "What I built" : n.cluster === "certs" ? "What it covers" : "What I did"}</h4><ul>${n.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`;
       if (n.stack) h += `<h4>Stack</h4><div class="tags">${n.stack.map((s) => skillTag(s, P.STACK_LINKS[s])).join("")}</div>`;
       if (n.coursework) h += `<h4>Coursework</h4><div class="tags">${n.coursework.map((s) => skillTag(s)).join("")}</div>`;
       if (n.cluster === "experience") {
@@ -556,7 +559,7 @@
       focusSet = new Set(m.map((n) => n.id));
       hiLinks = cid === "skills" ? [] : m.map((n) => ["@" + cid, n.id, clusterById[cid].color]);
       face(HOME.theta, HOME.phi);
-      flyTo(clusterCentroid[cid], cid === "projects" ? 52 : cid === "skills" ? 32 : 30);
+      flyTo(clusterCentroid[cid], cid === "projects" ? 52 : cid === "skills" ? 32 : 37);
       openPanel(renderCluster(cid));
     } else {
       const n = P.byId[ref];
@@ -658,7 +661,7 @@
     if (best.id === "contact") answer = `Email ${P.CONTACT.email} · Phone ${P.CONTACT.phone} · ${P.CONTACT.location}`;
     else if (best.kind === "skill") answer = best.usedIn.length ? `Yes. ${best.title} (${best.sub}) appears in ${best.usedIn.map((id) => P.byId[id].title).join(", ")}.` : `Yes. ${best.title} is in my ${best.sub} toolkit.`;
     else if (best.kind === "cat") answer = `${best.title}: ${best.items.join(" · ")}.`;
-    else if (best.cluster === "certs") answer = `${best.title} — ${best.sub}${best.when ? ", " + best.when : ""}.`;
+    else if (best.cluster === "certs") answer = best.why ? `${best.title}. ${best.why}` : `${best.title} — ${best.sub}${best.when ? ", " + best.when : ""}.`;
     else if (best.id === "edu") answer = `${best.title}, ${best.sub} (${best.when}). CGPA 6.00 / 10.`;
     else answer = src ? R.extract(src.node, terms) : best.title;
     const cite = best.kind === "skill" || best.kind === "cat" || best.cluster === "certs" || best.id === "edu" || best.id === "contact" || !src ? best : src.node;

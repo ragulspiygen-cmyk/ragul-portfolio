@@ -397,6 +397,12 @@ window.Models = (function () {
       return { group: g, update(t) { spin.rotation.y = 0.5 * Math.sin(t * 0.8 + ph); } };
     };
   }
+  // Tokens in a row joined by attention arcs.
+  B["cert-hf-llm"] = medal("#ffc83d", (g, m) => {
+    const xs = [-0.27, -0.09, 0.09, 0.27];
+    xs.forEach((x, i) => put(g, slab(0.13, 0.13, 0.05, 0.03, 0.01), i === 3 ? glow("#ffcf5a", 0.9) : m, [x, -0.17, 0.11]));
+    xs.slice(0, 3).forEach((x) => { const r = (0.27 - x) / 2; put(g, new T.TorusGeometry(r, 0.014, 8, 28, Math.PI), m, [x + r, -0.08, 0.11], null, [1, 1.25, 1]); });
+  });
   B["cert-wipro"] = medal("#e0b04c", (g, m) => { const P = [[0, 0.24], [-0.23, -0.14], [0.23, -0.14], [0, 0]]; P.forEach((p, i) => put(g, ball(i === 3 ? 0.09 : 0.065, 14), m, [p[0], p[1], 0.11])); P.slice(0, 3).forEach((p) => put(g, cyl(0.016, 0.016, Math.hypot(p[0], p[1]), 8), m, [p[0] / 2, p[1] / 2, 0.1], [0, 0, Math.atan2(p[1], p[0]) - Math.PI / 2])); });
   B["cert-aws"] = medal("#c9d3ea", (g, m) => { const s = new T.Shape(); [[-0.27, -0.28], [-0.16, -0.28], [0, 0.06], [0.14, -0.28], [0.28, -0.28], [0.28, -0.19], [0.2, -0.19], [-0.03, 0.3], [-0.2, 0.3], [-0.2, 0.21], [-0.09, 0.21], [-0.05, 0.13]].forEach((p, i) => s[i ? "lineTo" : "moveTo"](p[0], p[1])); s.closePath(); put(g, extrude(s, 0.05, 0), m, [0, 0, 0.1]); });
   B["cert-snowflake"] = medal("#9fd3ff", (g, m) => { for (let i = 0; i < 6; i++) { const a = group(g, [0, 0, 0.1], [0, 0, i * Math.PI / 3]); put(a, box(0.035, 0.3, 0.03), m, [0, 0.17, 0]); [-1, 1].forEach((d) => put(a, box(0.028, 0.12, 0.03), m, [d * 0.045, 0.27, 0], [0, 0, -d * 0.8])); } });

@@ -14,6 +14,7 @@ window.Retriever = (function () {
     phone: "contact number", call: "phone", location: "coimbatore", where: "coimbatore located based", live: "coimbatore",
     study: "education btech amrita", college: "amrita education", university: "amrita education", degree: "btech education",
     gpa: "cgpa", grade: "cgpa", marks: "cgpa",
+    tuning: "lora finetune qwen3 peft", huggingface: "hugging face transformers", hf: "huggingface hugging face", course: "certificate certification", courses: "certificate certification",
     cert: "certification certificate", certificate: "certification", certification: "certificate",
     realtime: "real time websocket", websocket: "websockets real time",
     ml: "machine learning scikit tensorflow pytorch", ai: "artificial intelligence",

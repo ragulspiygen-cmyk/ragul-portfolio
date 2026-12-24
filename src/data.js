@@ -11,7 +11,7 @@ window.PORTFOLIO = (function () {
     { id: "projects",   name: "Projects",       color: "#f07a68", at: [24, 1.2, 0],     phone: [0, -8.5, 0] },
     { id: "skills",     name: "Skills",         color: "#5ed3be", at: [-11, -17, -3], phone: [10, 29, -3] },
     { id: "education",  name: "Education",      color: "#b39bff", at: [-30, -7, 5],   phone: [-10, 29, 0] },
-    { id: "certs",      name: "Certifications", color: "#6fb8ff", at: [25, -24.5, 4],   phone: [0, -33.5, 0] },
+    { id: "certs",      name: "Certifications", color: "#6fb8ff", at: [26, -24.5, 4],   phone: [0, -33.5, 0] },
     { id: "contact",    name: "Contact",        color: "#f38bbe", at: [-7, 19, -4],   phone: [14, 17, -2] },
   ];
 
@@ -204,6 +204,21 @@ window.PORTFOLIO = (function () {
       keywords: "education college university degree study studying amrita btech cgpa gpa coursework graduation",
     },
     {
+      id: "cert-hf-llm", cluster: "certs", kind: "major",
+      title: "Fundamentals of LLMs", label: "LLM Fundamentals",
+      sub: "Hugging Face · Unit 1 of The LLM Course", when: "Oct 2026",
+      image: { src: "certs/hf-llm-fundamentals.webp", w: 2000, h: 1414, alt: "Hugging Face Certificate of Achievement: Kiyotoka has successfully completed 1. Fundamentals of LLMs of The LLM Course, 2026-10-13", caption: "Issued 13 October 2026 under my online name, Kiyotoka. Click to enlarge." },
+      link: { url: "https://huggingface.co/learn/llm-course/chapter1/1", label: "View the unit" },
+      why: "The first unit of Hugging Face's free course on large language models. It explains how Transformer models work and ends with an exam.",
+      bullets: [
+        "What NLP and large language models are, and what Transformer models can do with text, images and audio.",
+        "How Transformers work: attention, transfer learning, and encoder, decoder and sequence-to-sequence models.",
+        "How LLMs generate text: context length, prompting, sampling, beam search and the KV cache.",
+        "Bias and limitations of pretrained models.",
+      ],
+      keywords: "certificate certification certified huggingface hf large language model nlp transformer course learning achievement",
+    },
+    {
       id: "cert-wipro", cluster: "certs", kind: "major",
       title: "Artificial Intelligence & Machine Learning", label: "AI & ML · Wipro",
       sub: "Wipro (Official Certificate)",
@@ -211,7 +226,7 @@ window.PORTFOLIO = (function () {
     },
     {
       id: "cert-aws", cluster: "certs", kind: "major",
-      title: "Developing Serverless Solutions on AWS", label: "Serverless on AWS",
+      title: "Developing Serverless Solutions on AWS", label: "AWS Serverless",
       sub: "Course Supplement (OCS)",
       keywords: "certificate certification certified aws amazon serverless lambda cloud",
     },

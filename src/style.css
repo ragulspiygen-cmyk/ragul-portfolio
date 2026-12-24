@@ -419,6 +419,11 @@ body.panel-open .newest { opacity: 0; pointer-events: none; }
 }
 .flow li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 26px; bottom: 2px; width: 1px; background: var(--line-strong); }
 .flow li:last-child { padding-bottom: 0; min-height: 24px; }
+.cert { margin: 18px 0 0; }
+.cert a { display: block; border-radius: 8px; overflow: hidden; border: 1px solid var(--line-strong); }
+.cert a:hover { border-color: var(--kc, var(--fg)); }
+.cert img { display: block; width: 100%; height: auto; }
+.cert figcaption { margin-top: 8px; font-size: 12px; color: var(--muted); }
 .proj-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 28px; }
 .proj-nav .btn { text-align: left; }
 .proj-nav .btn:last-child { text-align: right; }
