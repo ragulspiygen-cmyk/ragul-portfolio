@@ -662,7 +662,7 @@
     else if (best.kind === "skill") answer = best.usedIn.length ? `Yes. ${best.title} (${best.sub}) appears in ${best.usedIn.map((id) => P.byId[id].title).join(", ")}.` : `Yes. ${best.title} is in my ${best.sub} toolkit.`;
     else if (best.kind === "cat") answer = `${best.title}: ${best.items.join(" · ")}.`;
     else if (best.cluster === "certs") answer = best.why ? `${best.title}. ${best.why}` : `${best.title} — ${best.sub}${best.when ? ", " + best.when : ""}.`;
-    else if (best.id === "edu") answer = `${best.title}, ${best.sub} (${best.when}). CGPA 6.00 / 10.`;
+    else if (best.id === "edu") answer = `${best.title}, ${best.sub} (${best.when}).`;
     else answer = src ? R.extract(src.node, terms) : best.title;
     const cite = best.kind === "skill" || best.kind === "cat" || best.cluster === "certs" || best.id === "edu" || best.id === "contact" || !src ? best : src.node;
     h += `<h4>Answer</h4><blockquote class="answer">${esc(answer)}<cite>[1] ${esc(cite.title)}${cite.when ? " · " + esc(cite.when) : ""}</cite></blockquote>`;

@@ -199,9 +199,8 @@ window.PORTFOLIO = (function () {
       id: "edu", cluster: "education", kind: "major",
       title: "B.Tech in Computer Science", label: "B.Tech CSE · Amrita",
       sub: "Amrita School of Computing, Coimbatore", when: "Aug 2023 – Sep 2027",
-      facts: [["CGPA", "6.00 / 10"]],
       coursework: ["Data Structures & Algorithms", "Machine Learning", "AI", "Cloud Computing", "Software Engineering", "Computer Networks"],
-      keywords: "education college university degree study studying amrita btech cgpa gpa coursework graduation",
+      keywords: "education college university degree study studying amrita btech coursework graduation",
     },
     {
       id: "cert-hf-llm", cluster: "certs", kind: "major",
