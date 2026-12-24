@@ -4,7 +4,9 @@
   const R = window.Retriever;
   const $ = (s) => document.querySelector(s);
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const isPhone = () => window.innerWidth <= 760;
+  let vw = window.innerWidth; // cached: reading it every frame forces layout
+  window.addEventListener("resize", () => (vw = window.innerWidth));
+  const isPhone = () => vw <= 760;
 
   R.build(P.nodes);
 
@@ -63,10 +65,11 @@
     const n = P.byId[id];
     return `<div class="item"><div class="item-head"><strong>${esc(n.title)} — ${esc(n.sub)}</strong>` +
       `${n.repo ? `<a class="repo" href="${esc(n.repo)}" target="_blank" rel="noopener">${ghIcon} code</a>` : ""}` +
-      `<span class="when">${esc(n.when || "")}</span></div><ul>${n.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}` +
+      `<span class="when">${esc(n.when || "")}</span></div>${n.team ? `<p class="team">${esc(n.team)}</p>` : ""}${n.why ? `<p class="why">${esc(n.why)}</p>` : ""}<ul>${n.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}` +
       `<li><strong>Stack:</strong> ${n.stack.map(esc).join(" · ")}</li></ul></div>`;
   }).join("");
   $("#docSkills").innerHTML = P.SKILLS.map((c) => `<div><span>${esc(c.name)}</span><p>${c.items.map((i) => esc(i[0])).join(" · ")}</p></div>`).join("");
+  if (P.latest) { const nb = $("#newBtn"); nb.querySelector("b").textContent = P.latest.title; nb.hidden = false; }
   function openDoc() { doc.hidden = false; doc.scrollTop = 0; $("#docClose").focus(); }
   function closeDoc() { doc.hidden = true; $("#docBtn").focus(); }
   $("#docBtn").addEventListener("click", openDoc);
@@ -86,7 +89,11 @@
   const PR = Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(PR);
   renderer.setClearColor(0x070a12, 1);
+  renderer.debug.checkShaderErrors = /[?&]debug/.test(location.search); // checking forces slow synchronous compiles
   const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x070a12, 60, 220); // only affects the lit models
+  const lights = [new THREE.HemisphereLight(0xbfd0ff, 0x1a1420, 0.42), new THREE.DirectionalLight(0xfff0d8, 0.95), new THREE.DirectionalLight(0x7fa0ff, 0.5)];
+  lights.forEach((l) => scene.add(l));
   const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 600);
 
   // Seeded randomness so the layout is identical on every visit.
@@ -98,13 +105,29 @@
   const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
   // ---------- layout ----------
+  // Positions are authored as seen from the opening camera angle, then rotated into world space.
+  const HOME = { theta: 0.55, phi: 1.36 };
+  const PHONE = isPhone();
+  const cosT = Math.cos(HOME.theta), sinT = Math.sin(HOME.theta);
+  const seen = (a) => [a[0] * cosT + a[2] * sinT, a[1], -a[0] * sinT + a[2] * cosT];
+  P.CLUSTERS.forEach((c) => (c.center = seen(PHONE ? c.phone : c.at)));
   const SIZE = { hub: 15, major: 10, cat: 7.5, skill: 5 };
+  const MODEL = { profile: 5.2, experience: 4.2, projects: 4.3, education: 4.1, certs: 3.3, contact: 3.7, skills: 1.9 };
+  const modelScale = (n) => (n.kind === "skill" ? 1.15 : MODEL[n.cluster]) * (!PHONE ? 1 : n.kind === "hub" ? 0.7 : 0.92);
   const nodes = P.nodes;
   const nodeIndex = {};
   nodes.forEach((n, i) => (nodeIndex[n.id] = i));
 
   P.CLUSTERS.forEach((c) => {
     const members = nodes.filter((n) => n.cluster === c.id && n.kind !== "skill" && n.kind !== "cat");
+    if (c.id === "projects" || c.id === "certs") { // gallery rows of three, so nothing hides behind a neighbour
+      const rows = Math.ceil(members.length / 3);
+      members.forEach((n, i) => {
+        const row = Math.floor(i / 3), col = i % 3 - 1;
+        n.pos = add(c.center, seen([col * (c.id === "certs" ? 12.5 : 13) + (rows > 1 && !PHONE ? (row % 2 ? 2 : -2) : 0), ((rows - 1) / 2 - row) * (PHONE ? 12.4 : 12) + (col ? 0 : 1.2), (col ? -1 : 2.5) + (row % 2 ? 2 : -1)]));
+      });
+      return;
+    }
     members.forEach((n, i) => {
       n.pos = members.length === 1 ? c.center.slice() : add(c.center, fib(i, members.length, Math.max(5.5, members.length * 1.45)).map((v) => v + gauss() * 0.6));
     });
@@ -115,7 +138,7 @@
     const a = (i / cats.length) * Math.PI * 2;
     cn.pos = cats.length === 1 ? SK.slice() : add(SK, [Math.cos(a) * 11, Math.sin(a * 2) * 3, Math.sin(a) * 11]);
     const kids = nodes.filter((n) => n.parent === cn.id);
-    const kr = cats.length === 1 ? 10 : 3.6;
+    const kr = cats.length === 1 ? (PHONE ? 5 : 7.2) : 3.6;
     kids.forEach((k, j) => (k.pos = add(cn.pos, fib(j, kids.length, kr).map((v) => v + gauss() * 0.35))));
   });
   const clusterCentroid = {}, clusterLift = {};
@@ -124,7 +147,7 @@
     clusterCentroid[c.id] = [0, 1, 2].map((k) => m.reduce((s, n) => s + n.pos[k], 0) / m.length);
     // Cluster label floats just above the highest member.
     const top = Math.max(...m.map((n) => n.pos[1])) - clusterCentroid[c.id][1];
-    clusterLift[c.id] = c.id === "skills" ? 12 : m.length === 1 ? 6 : Math.max(9, top + 4);
+    clusterLift[c.id] = top + (c.id === "skills" ? 3.5 : MODEL[c.id] + (c.id === "certs" ? 1.6 : 2.4));
   });
 
   // ---------- point material: soft glowing discs that "converge" during the intro ----------
@@ -140,7 +163,7 @@
           vec3 p = mix(aStart, position, e);
           ${drift ? "p += 0.35*vec3(sin(uT*0.31+aSeed*6.28), cos(uT*0.27+aSeed*9.1), sin(uT*0.23+aSeed*3.7));" : ""}
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = aSize * uPR * (240.0 / -mv.z);
+          gl_PointSize = min(aSize * uPR * (240.0 / -mv.z), ${drift ? "22.0" : "160.0"} * uPR); // cap: huge sprites near the camera are slow
           gl_Position = projectionMatrix * mv;
           vC = aColor; vA = aAlpha;
           ${drift ? "vA *= 0.7 + 0.3*sin(uT*(0.8+aSeed*1.6) + aSeed*40.0);" : ""}
@@ -183,8 +206,8 @@
   // Ambient "embedding dust": thousands of faint vectors around each cluster plus distant background.
   const dustSpec = [];
   P.CLUSTERS.forEach((c) => {
-    const n = c.id === "skills" ? 600 : c.id === "profile" ? 260 : 380;
-    const sig = c.id === "skills" ? 6.5 : 5;
+    const n = PHONE ? 170 : c.id === "projects" ? 420 : 260;
+    const sig = c.id === "projects" ? 10 : 5;
     for (let i = 0; i < n; i++) dustSpec.push({ p: add(clusterCentroid[c.id], [gauss() * sig, gauss() * sig * 0.8, gauss() * sig]), c: c.color, dim: 0.9, size: 0.8 + rand() * 1.4, a: 0.3 + rand() * 0.35 });
   });
   for (let i = 0; i < 1400; i++) {
@@ -199,6 +222,72 @@
   const nodePts = makePoints(nodes.length, (i) => ({ p: nodes[i].pos, s: nodeStart[i], c: clusterById[nodes[i].cluster].color, size: SIZE[nodes[i].kind], a: 1 }), false);
   const aSize = nodePts.geometry.getAttribute("aSize");
   const aAlpha = nodePts.geometry.getAttribute("aAlpha");
+
+  // ---------- 3D models: one per chunk, built in models.js ----------
+  const models = nodes.map((n) => {
+    const m = window.Models.build(n);
+    const holder = new THREE.Group();
+    holder.add(m.group);
+    holder.visible = false;
+    scene.add(holder);
+    return { ...m, holder, base: modelScale(n), s: 0 };
+  });
+
+  // Turntable that appears under the selected entry.
+  const stage3d = new THREE.Group();
+  const stageMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  [[1.32, 1.335], [1.5, 1.56], [1.9, 1.908]].forEach(([a, b]) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 96), stageMat); m.rotation.x = -Math.PI / 2; stage3d.add(m); });
+  for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2, m = new THREE.Mesh(new THREE.PlaneGeometry(0.012, i % 3 ? 0.07 : 0.16), stageMat); m.rotation.set(-Math.PI / 2, 0, -a); m.position.set(Math.sin(a) * 1.7, 0, Math.cos(a) * 1.7); stage3d.add(m); }
+  stage3d.visible = false;
+  scene.add(stage3d);
+
+  // Nebula backdrop (baked image, 1024 x 512).
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(280, 40, 24), new THREE.MeshBasicMaterial({ color: "#000000", map: new THREE.Texture(), side: THREE.BackSide, depthWrite: false, fog: false }));
+  sky.renderOrder = -10;
+  sky.visible = false;
+  scene.add(sky);
+  new THREE.TextureLoader().load("nebula.webp", (t) => { t.wrapS = THREE.RepeatWrapping; sky.material.map = t; sky.visible = true; });
+
+  // Bloom plus a light finishing pass (vignette, dither against banding). Three tiny shaders, so it starts fast.
+  // Desktop only; dropped if frames run slow.
+  let post = null;
+  function makePost() {
+    if (PHONE || !renderer.capabilities.isWebGL2) return;
+    const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, depthBuffer: false };
+    const full = new THREE.WebGLMultisampleRenderTarget(4, 4, { ...opt, depthBuffer: true });
+    const lv = [4, 8, 16].map((d) => ({ d, a: new THREE.WebGLRenderTarget(4, 4, opt), b: new THREE.WebGLRenderTarget(4, 4, opt) }));
+    const vs = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+    const pass = (uniforms, fs) => new THREE.ShaderMaterial({ uniforms, vertexShader: vs, fragmentShader: "varying vec2 vUv;" + fs, depthTest: false, depthWrite: false });
+    const bright = pass({ t: { value: null }, px: { value: new THREE.Vector2() } }, `uniform sampler2D t; uniform vec2 px;
+      vec3 s(vec2 o){ vec3 c = texture2D(t, vUv + o * px).rgb; float m = max(c.r, max(c.g, c.b)); return c * smoothstep(0.72, 1.0, m); }
+      void main(){ gl_FragColor = vec4((s(vec2(-1.0,-1.0)) + s(vec2(1.0,-1.0)) + s(vec2(-1.0,1.0)) + s(vec2(1.0,1.0))) * 0.25, 1.0); }`);
+    const blur = pass({ t: { value: null }, px: { value: new THREE.Vector2() } }, `uniform sampler2D t; uniform vec2 px;
+      void main(){ vec3 c = texture2D(t, vUv).rgb * 0.227027;
+        c += (texture2D(t, vUv + px * 1.384615).rgb + texture2D(t, vUv - px * 1.384615).rgb) * 0.316216;
+        c += (texture2D(t, vUv + px * 3.230769).rgb + texture2D(t, vUv - px * 3.230769).rgb) * 0.070270; gl_FragColor = vec4(c, 1.0); }`);
+    const mixer = pass({ t: { value: full.texture }, a: { value: lv[0].a.texture }, b: { value: lv[1].a.texture }, c: { value: lv[2].a.texture } }, `uniform sampler2D t, a, b, c;
+      float r(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){ vec3 g = texture2D(a, vUv).rgb * 0.22 + texture2D(b, vUv).rgb * 0.24 + texture2D(c, vUv).rgb * 0.26;
+        vec3 o = texture2D(t, vUv).rgb; o += g * (1.0 - o * 0.6); vec2 q = vUv - 0.5;
+        o *= 1.0 - 0.5 * smoothstep(0.35, 0.95, length(q)); o += (r(gl_FragCoord.xy) - 0.5) / 160.0; gl_FragColor = vec4(o, 1.0); }`);
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bright), qs = new THREE.Scene(), qc = new THREE.Camera();
+    quad.frustumCulled = false; qs.add(quad);
+    const draw = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(qs, qc); };
+    post = {
+      size() { const pr = renderer.getPixelRatio(), w = Math.round(W * pr), h = Math.round(H * pr); full.setSize(w, h); bright.uniforms.px.value.set(1 / w, 1 / h); lv.forEach((l) => [l.a, l.b].forEach((t) => t.setSize(Math.max(1, Math.round(w / l.d)), Math.max(1, Math.round(h / l.d))))); },
+      render() {
+        renderer.setRenderTarget(full); renderer.render(scene, camera);
+        bright.uniforms.t.value = full.texture; draw(bright, lv[0].a);
+        lv.forEach((l, i) => {
+          const src = i ? lv[i - 1].a : l.a;
+          blur.uniforms.t.value = src.texture; blur.uniforms.px.value.set(1 / l.a.width, 0); draw(blur, l.b);
+          blur.uniforms.t.value = l.b.texture; blur.uniforms.px.value.set(0, 1 / l.a.height); draw(blur, l.a);
+        });
+        draw(mixer, null);
+      },
+      dispose() { full.dispose(); lv.forEach((l) => { l.a.dispose(); l.b.dispose(); }); },
+    };
+  }
 
   // ---------- edges: every chunk links to its cluster centroid (skills: skill → category → centroid) ----------
   const edgePairs = [];
@@ -255,6 +344,7 @@
   let qActive = false, qBorn = 0, qAt = [0, 0, 0];
 
   // ---------- intro progress (shared CPU/GPU easing) ----------
+  let W = 1, H = 1;
   let progress = REDUCED ? 1 : 0;
   const ease = (p) => 1 - Math.pow(1 - p, 3);
   const cur = (i) => { const e = ease(progress), a = nodeStart[i], b = nodes[i].pos; return [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e]; };
@@ -265,21 +355,26 @@
   };
 
   // ---------- camera rig: damped orbit around a moving target ----------
-  const rig = { theta: 0.55, phi: 1.25, r: 100, tx: 0, ty: -6, tz: 0, ox: 0, oy: 0 };
-  const goal = { theta: 0.55, phi: 1.25, r: 100, tx: 0, ty: -6, tz: 0, ox: 0, oy: 0 };
-  if (!REDUCED) rig.r = 160;
-  const homeR = () => (isPhone() ? 125 : 100);
-  goal.r = homeR();
+  const homeR = () => (PHONE ? 120 : 78 * Math.max(1, Math.min(1.7, 1.72 / (window.innerWidth / window.innerHeight))));
+  const rig = { theta: HOME.theta - 0.5, phi: 1.2, r: 165, tx: 0, ty: 0, tz: 0, ox: 0, oy: 0 };
+  const goal = { theta: HOME.theta, phi: HOME.phi, r: homeR(), tx: 0, ty: 0, tz: 0, ox: 0, oy: 0 };
+  if (REDUCED) Object.assign(rig, goal);
+  // Turn to an angle by the shortest way round.
+  function face(theta, phi) { goal.theta = theta + Math.PI * 2 * Math.round((goal.theta - theta) / (Math.PI * 2)); goal.phi = phi; }
+  function goHome() { face(HOME.theta, HOME.phi); goal.tx = goal.ty = goal.tz = 0; goal.r = homeR(); }
   function flyTo(p, r) { goal.tx = p[0]; goal.ty = p[1]; goal.tz = p[2]; goal.r = isPhone() && r < 100 ? r * 1.5 : r; }
 
-  let W = 1, H = 1;
   function resize() {
     W = window.innerWidth; H = window.innerHeight;
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     camera.updateProjectionMatrix();
+    if (post) post.size();
+    hudDirty = true;
   }
-  window.addEventListener("resize", resize);
+  let hudDirty = true;
+  makePost();
+  window.addEventListener("resize", () => { resize(); if (!selected) goal.r = homeR(); });
   resize();
 
   // ---------- labels ----------
@@ -322,10 +417,11 @@
   const panel = $("#panel"), panelBody = $("#panelBody");
 
   // ---------- panel rendering ----------
+  const thumbs = {}; // node id → small render of its model, filled in after the intro
   const kicker = (cid, extra) => `<p class="p-kicker" style="--kc:${clusterById[cid].color}"><i></i>${esc(clusterById[cid].name)}${extra ? " · " + esc(extra) : ""}</p>`;
   const linkBtn = (id, right) => {
     const n = P.byId[id];
-    return `<button class="list-link" data-go="${id}" type="button"><i style="background:${clusterById[n.cluster].color}"></i><span>${esc(n.title)}<small>${esc(n.sub || "")}</small></span>${right || ""}</button>`;
+    return `<button class="list-link${thumbs[id] ? " has-thumb" : ""}" data-go="${id}" type="button">${thumbs[id] ? `<img src="${thumbs[id]}" alt="" width="52" height="52">` : `<i style="background:${clusterById[n.cluster].color}"></i>`}<span>${esc(n.title)}<small>${esc(n.sub || "")}</small></span>${right || ""}</button>`;
   };
   const skillTag = (name, id) => id ? `<button type="button" class="tag" data-go="${id}">${esc(name)}</button>` : `<span class="tag static">${esc(name)}</span>`;
 
@@ -360,18 +456,25 @@
       h += row("GitHub", P.CONTACT.githubLabel, P.CONTACT.github);
       if (P.CONTACT.linkedin) h += row("LinkedIn", P.CONTACT.linkedin.replace(/^https?:\/\/(www\.)?/, ""), P.CONTACT.linkedin);
     } else {
-      h += kicker(n.cluster);
+      h += kicker(n.cluster, n.featured ? "featured" : "");
       h += `<h2 class="p-title">${esc(n.title)}</h2>${n.sub ? `<p class="p-sub">${esc(n.sub)}</p>` : ""}`;
       if (n.facts || n.when) {
-        h += `<p class="p-meta">${n.when ? `<span>${esc(n.when)}</span>` : ""}${(n.facts || []).map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join("")}</p>`;
+        h += `<p class="p-meta">${n.when ? `<span>${esc(n.when)}</span>` : ""}${n.team ? `<span>${esc(n.team)}</span>` : ""}${(n.facts || []).map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join("")}</p>`;
       }
       if (n.repo) h += `<a class="btn btn-repo" href="${esc(n.repo)}" target="_blank" rel="noopener">${ghIcon} View code on GitHub ↗</a>`;
+      if (n.why) h += `<p class="why">${esc(n.why)}</p>`;
+      if (n.metrics) h += `<dl class="metrics">${n.metrics.map(([k, l]) => `<div><dt>${esc(l)}</dt><dd>${esc(k)}</dd></div>`).join("")}</dl>`;
+      if (n.flow) h += `<h4>How it works</h4><ol class="flow">${n.flow.map((f) => `<li>${esc(f)}</li>`).join("")}</ol>`;
       if (n.bullets) h += `<h4>${n.cluster === "projects" ? "What I built" : "What I did"}</h4><ul>${n.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`;
       if (n.stack) h += `<h4>Stack</h4><div class="tags">${n.stack.map((s) => skillTag(s, P.STACK_LINKS[s])).join("")}</div>`;
       if (n.coursework) h += `<h4>Coursework</h4><div class="tags">${n.coursework.map((s) => skillTag(s)).join("")}</div>`;
       if (n.cluster === "experience") {
         const used = nodes.filter((s) => s.kind === "skill" && s.usedIn.includes(n.id));
         h += `<h4>Skills applied</h4><div class="tags">${used.map((s) => skillTag(s.title, s.id)).join("")}</div>`;
+      }
+      if (n.cluster === "projects" && tourIdx < 0) {
+        const i = P.PROJECTS.indexOf(n.id), at = (d) => P.byId[P.PROJECTS[(i + d + P.PROJECTS.length) % P.PROJECTS.length]];
+        h += `<nav class="proj-nav" aria-label="Projects"><button class="btn" type="button" data-go="${at(-1).id}"><small>← Previous</small>${esc(at(-1).label)}</button><button class="btn" type="button" data-go="${at(1).id}"><small>Next →</small>${esc(at(1).label)}</button></nav>`;
       }
       if (n.cluster === "certs") {
         h += `<h4>All certifications</h4>` + P.CERTS.filter((id) => id !== n.id).map((id) => linkBtn(id)).join("");
@@ -416,7 +519,7 @@
   function closePanel() {
     panel.classList.remove("open"); document.body.classList.remove("panel-open");
     selected = null; focusSet = null; hiLinks = []; tourIdx = -1; qActive = false;
-    goal.r = Math.max(goal.r, homeR() * 0.85);
+    goHome();
     updateLegend();
   }
   $("#panelClose").addEventListener("click", closePanel);
@@ -425,7 +528,7 @@
     const go = e.target.closest("[data-go]");
     if (go) { tourIdx = -1; select(go.dataset.go); return; }
     const t = e.target.closest("[data-tour]");
-    if (t) { if (t.dataset.tour === "end") { closePanel(); flyTo([0, -7, 0], homeR()); } else tourStep(tourIdx + +t.dataset.tour); return; }
+    if (t) { if (t.dataset.tour === "end") { closePanel(); } else tourStep(tourIdx + +t.dataset.tour); return; }
     const cp = e.target.closest("[data-copy]");
     if (cp) {
       const v = cp.dataset.copy;
@@ -441,6 +544,10 @@
 
   // ---------- selection ----------
   function select(ref) {
+    if (ref.startsWith("cluster:")) { // a section with a single entry opens that entry directly
+      const only = nodes.filter((n) => n.cluster === ref.slice(8));
+      if (only.length === 1) ref = only[0].id;
+    }
     selected = ref; qActive = false;
     const color = (id) => clusterById[P.byId[id].cluster].color;
     if (ref.startsWith("cluster:")) {
@@ -448,7 +555,8 @@
       const m = nodes.filter((n) => n.cluster === cid);
       focusSet = new Set(m.map((n) => n.id));
       hiLinks = cid === "skills" ? [] : m.map((n) => ["@" + cid, n.id, clusterById[cid].color]);
-      flyTo(clusterCentroid[cid], cid === "skills" ? 46 : 34);
+      face(HOME.theta, HOME.phi);
+      flyTo(clusterCentroid[cid], cid === "projects" ? 52 : cid === "skills" ? 32 : 30);
       openPanel(renderCluster(cid));
     } else {
       const n = P.byId[ref];
@@ -466,7 +574,8 @@
       }
       focusSet = rel;
       const p = cur(nodeIndex[n.id]);
-      flyTo(p, n.kind === "skill" ? 24 : n.kind === "hub" ? 48 : hiLinks.length > 3 ? 40 : 28);
+      face(HOME.theta + (n.cluster === "projects" ? 0.3 : 0.15), 1.3);
+      flyTo(p, n.kind === "skill" ? 13 : n.kind === "cat" ? 32 : n.kind === "hub" ? 24 : n.cluster === "certs" ? 15 : 18);
       openPanel(renderNode(n));
     }
     updateLegend();
@@ -475,6 +584,12 @@
   function updateLegend() {
     const cid = selected ? (selected.startsWith("cluster:") ? selected.slice(8) : P.byId[selected] ? P.byId[selected].cluster : "") : "";
     legend.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.c === cid));
+  }
+
+  // Redraw the open panel once the thumbnails exist.
+  function refreshPanel() {
+    if (selected.startsWith("cluster:")) panelBody.innerHTML = renderCluster(selected.slice(8)) + tourNav();
+    else if (P.byId[selected]) panelBody.innerHTML = renderNode(P.byId[selected]) + tourNav();
   }
 
   // ---------- guided tour ----------
@@ -486,6 +601,8 @@
     panelBody.innerHTML = panelBody.innerHTML.replace(/<div class="tour-nav">[\s\S]*$/, "") + tourNav();
   }
   // select() resets nothing about the tour except via data-go; re-render nav after select
+  $("#projBtn").addEventListener("click", () => { tourIdx = -1; select("cluster:projects"); });
+  $("#newBtn").addEventListener("click", () => { tourIdx = -1; select(P.latest.id); });
   $("#tourBtn").addEventListener("click", () => { doc.hidden = true; tourStep(0); });
 
   // ---------- retrieval ----------
@@ -516,7 +633,7 @@
     selected = "@query";
     let h = `<p class="p-kicker" style="--kc:var(--accent)"><i></i>Retrieval · top ${results.length}</p>`;
     h += `<h2 class="p-title">“${esc(q)}”</h2>`;
-    h += `<p class="p-meta"><span>tf-idf <b>${dim}-d</b></span><span>cosine similarity</span><span><b>${ms} ms</b> in your browser</span></p>`;
+    h += `<p class="p-meta"><span>tf-idf <b>${dim}-d</b></span><span>cosine + title match</span><span><b>${ms} ms</b> in your browser</span></p>`;
     if (!results.length) {
       focusSet = null; hiLinks = []; qActive = false;
       h += `<h4>No match</h4><p>Nothing in the index matches that. Try one of these:</p><div class="tags">${P.SUGGESTIONS.map((s) => `<button type="button" class="tag" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div>`;
@@ -531,7 +648,8 @@
     qActive = true; qBorn = clock;
     focusSet = new Set(results.map((r) => r.node.id));
     hiLinks = results.map((r) => ["@query", r.node.id, clusterById[r.node.cluster].color]);
-    flyTo(qAt, 52);
+    face(HOME.theta, HOME.phi);
+    flyTo(qAt, 58);
 
     // Answer: the best sentence from the top chunk that has prose, with a citation.
     const src = results.find((r) => r.node.paras || r.node.bullets);
@@ -548,7 +666,7 @@
     h += `<h4>Retrieved chunks</h4>`;
     const max = results[0].score;
     h += results.map((r, i) => linkBtn(r.node.id, `<span class="score"><em>${r.score.toFixed(3)}</em><span class="bar"><b style="width:${(r.score / max) * 100}%"></b></span></span>`)).join("");
-    h += `<p class="fine">This search runs entirely in the browser: TF-IDF vectors, query expansion and cosine similarity over ${nodes.length} résumé chunks. The same retrieve-then-cite idea powers my RAG project.</p>`;
+    h += `<p class="fine">This search runs entirely in the browser: TF-IDF vectors, query expansion, cosine similarity and a title-match boost over ${nodes.length} résumé chunks. The same retrieve-then-cite idea powers my RAG project.</p>`;
     openPanel(h);
     updateLegend();
   }
@@ -565,6 +683,7 @@
     v.set(p[0], p[1], p[2]).project(camera);
     return { x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H, z: v.z };
   }
+  const pxPerUnit = (dist) => H / (2 * Math.tan((camera.fov * Math.PI) / 360) * dist);
   function pick(x, y) {
     let best = -1, bd = Infinity;
     const camPos = camera.position;
@@ -573,7 +692,7 @@
       const s = project(p);
       if (s.z > 1) continue;
       const dist = Math.hypot(p[0] - camPos.x, p[1] - camPos.y, p[2] - camPos.z);
-      const rad = Math.max(12, (aSize.array[i] * 240 / dist) / 2 + 4);
+      const rad = Math.max(12, models[i].s * 1.05 * pxPerUnit(dist));
       const d = Math.hypot(s.x - x, s.y - y);
       if (d < rad && d < bd) { bd = d; best = i; }
     }
@@ -643,6 +762,9 @@
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { if (!doc.hidden) closeDoc(); else if (panel.classList.contains("open")) closePanel(); }
     if (e.key === "/" && document.activeElement !== $("#q") && doc.hidden) { e.preventDefault(); $("#q").focus(); }
+    if (tourIdx < 0 && doc.hidden && P.PROJECTS.includes(selected) && document.activeElement !== $("#q") && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+      const N = P.PROJECTS.length; select(P.PROJECTS[(P.PROJECTS.indexOf(selected) + (e.key === "ArrowRight" ? 1 : N - 1)) % N]); return;
+    }
     if (tourIdx >= 0 && doc.hidden && document.activeElement !== $("#q")) {
       if (e.key === "ArrowRight") tourStep(tourIdx + 1);
       if (e.key === "ArrowLeft") tourStep(tourIdx - 1);
@@ -652,11 +774,60 @@
   // ---------- frame loop ----------
   const train = $("#train"), trainBar = $("#trainBar"), trainText = $("#trainText");
   let clock = 0, last = performance.now();
-  const INTRO = 2.8;
+  const INTRO = 2.2;
   if (REDUCED) train.classList.add("done");
   const k = (dt, rate) => 1 - Math.exp(-dt * rate);
 
+  // Small stills of the models for the lists in the side panel. All are drawn into one atlas, one per frame, and read back once.
+  const TH = 160, TC = Math.ceil(Math.sqrt(nodes.length));
+  let atlas = null, thumbScene = null, thumbCam = null, thumbNext = 0;
+  function renderThumb(i) {
+    if (!atlas) {
+      atlas = new THREE.WebGLRenderTarget(TH * TC, TH * TC);
+      thumbScene = new THREE.Scene();
+      thumbScene.fog = new THREE.Fog(0x070a12, 500, 900); // present only so the same shader program is reused
+      const l = lights.map((x) => x.clone()); l[1].position.set(2, 4, 5); l[2].position.set(-5, 1, -2); l.forEach((x) => thumbScene.add(x));
+      thumbCam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); thumbCam.position.set(1.7, 0.9, 4.9); thumbCam.lookAt(0, 0, 0);
+    }
+    const x0 = (i % TC) * TH, y0 = Math.floor(i / TC) * TH;
+    if (i < nodes.length) {
+      const g = models[i].group;
+      thumbScene.add(g);
+      renderer.setClearColor(0x000000, 0);
+      atlas.viewport.set(x0, y0, TH, TH); atlas.scissor.set(x0, y0, TH, TH); atlas.scissorTest = true;
+      renderer.setRenderTarget(atlas); renderer.clear(); renderer.render(thumbScene, thumbCam);
+      renderer.setRenderTarget(null); renderer.setClearColor(0x070a12, 1);
+      models[i].holder.add(g);
+      return;
+    }
+    const S = TH * TC, px = new Uint8Array(S * S * 4);
+    renderer.readRenderTargetPixels(atlas, 0, 0, S, S, px);
+    nodes.forEach((n, k) => {
+      const c = document.createElement("canvas"); c.width = c.height = TH;
+      const x = c.getContext("2d"), im = x.createImageData(TH, TH), kx = (k % TC) * TH, ky = Math.floor(k / TC) * TH;
+      for (let y = 0; y < TH; y++) { const o = ((ky + TH - 1 - y) * S + kx) * 4; im.data.set(px.subarray(o, o + TH * 4), y * TH * 4); }
+      x.putImageData(im, 0, 0);
+      thumbs[n.id] = c.toDataURL("image/png");
+    });
+    atlas.dispose();
+    if (selected && !panel.scrollTop && panel.classList.contains("open")) refreshPanel();
+  }
+
+  // Quality guard: if the first seconds run slow, drop bloom, then resolution.
+  let gAcc = 0, gN = 0;
+  function guard(raw) {
+    if (raw > 0.25 || document.hidden) return; // tab was in the background
+    gAcc += raw; gN++;
+    if (gN < 80) return;
+    const avg = gAcc / gN; gAcc = gN = 0;
+    if (avg < 1 / 34) return;
+    if (post) { post.dispose(); post = null; }
+    else if (renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); [nodePts, dust, pulsePts, qPts].forEach((p) => (p.material.uniforms.uPR.value = 1)); resize(); }
+  }
+
   function frame(now) {
+    if (!doc.hidden) { last = now; requestAnimationFrame(frame); return; } // résumé covers the scene
+    const raw = (now - last) / 1000;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now; clock += dt; idleT += dt;
 
@@ -671,13 +842,16 @@
       if (progress >= 1) train.classList.add("done");
     }
     dust.material.uniforms.uT.value = clock;
+    if (sky.visible && sky.material.color.r < 0.385) sky.material.color.addScalar(REDUCED ? 0.385 : dt * 0.28); // image is stored 2.6x brighter to avoid banding
     edgeMat.opacity += ((progress >= 1 ? (focusSet ? 0.1 : 0.22) : progress * 0.15) - edgeMat.opacity) * k(dt, 3);
+
+    if (progress >= 1) { if (thumbNext <= nodes.length) renderThumb(thumbNext++); else guard(raw); }
 
     // Camera.
     const panelOpen = panel.classList.contains("open");
-    goal.ox = panelOpen && !isPhone() ? Math.min(420, W * 0.92) / 2 : 0;
-    goal.oy = panelOpen && isPhone() ? H * 0.2 : 0;
-    if (!REDUCED && idleT > 5 && !panelOpen && pointers.size === 0) goal.theta += dt * 0.05;
+    goal.ox = panelOpen && !isPhone() ? Math.min(440, W * 0.92) / 2 : selected || PHONE ? 0 : -W * 0.13;
+    goal.oy = panelOpen ? (isPhone() ? H * 0.24 : H * 0.03) : PHONE ? H * 0.01 : H * 0.075;
+    if (!REDUCED && idleT > 5 && !panelOpen && pointers.size === 0) goal.theta += dt * 0.045 * Math.cos(clock * 0.16); // slow sway, stays near the composed view
     const f = k(dt, 3.2);
     for (const key in goal) rig[key] += (goal[key] - rig[key]) * f;
     // Subtle parallax toward the mouse when nobody is dragging.
@@ -689,18 +863,47 @@
     camera.position.set(rig.tx + rig.r * sp * Math.sin(th), rig.ty + rig.r * Math.cos(ph), rig.tz + rig.r * sp * Math.cos(th));
     camera.lookAt(rig.tx, rig.ty, rig.tz);
     camera.setViewOffset(W, H, rig.ox, rig.oy, W, H);
+    camera.updateMatrixWorld();
+    scene.fog.near = rig.r * 1.05 + 6; scene.fog.far = rig.r * 1.6 + 70;
+    // Key light follows the camera's upper right, rim light sits behind.
+    lights[1].position.set(Math.sin(th + 0.6) * 5, 5, Math.cos(th + 0.6) * 5);
+    lights[2].position.set(Math.sin(th + 3.6) * 5, 1.5, Math.cos(th + 3.6) * 5);
 
     // Node size / alpha targets.
+    const grow = ease(Math.max(0, Math.min(1, (progress - 0.55) / 0.45)));
+    const mt = REDUCED ? 1.6 : clock;
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
       const inFocus = !focusSet || focusSet.has(n.id);
       let s = SIZE[n.kind] * (i === hovered ? 1.7 : 1) * (focusSet && focusSet.has(n.id) ? 1.25 : 1);
       if (n.id === selected) s *= 1.35 + 0.12 * Math.sin(clock * 4);
-      const a = inFocus ? 1 : 0.22;
+      const m = models[i];
+      const a = (inFocus ? 1 : 0.22) * (1 - (n.id === selected ? 1 : 0.8) * grow); // the glow gives way to the model
       aSize.array[i] += (s - aSize.array[i]) * k(dt, 10);
       aAlpha.array[i] += (a - aAlpha.array[i]) * k(dt, 6);
+
+      const chosen = n.id === selected;
+      const ms = m.base * grow * (i === hovered && !chosen ? 1.14 : 1) * (inFocus ? 1 : 0.6);
+      m.s += (ms - m.s) * (REDUCED ? 1 : k(dt, 8));
+      m.holder.visible = m.s > 0.02 || clock < 0.1; // drawn once at size 0 so shaders and textures are ready before they are needed
+      if (m.holder.visible) {
+        const q = cur(i);
+        m.holder.position.set(q[0], q[1] + (REDUCED ? 0 : Math.sin(clock * 0.8 + i * 1.9) * 0.05 * m.base), q[2]);
+        m.holder.scale.setScalar(m.s);
+        const yaw = HOME.theta + (m.free || REDUCED ? 0 : Math.sin(clock * (chosen ? 0.55 : 0.4) + i * 1.3) * (chosen ? 0.45 : 0.28));
+        m.holder.rotation.y += (yaw - m.holder.rotation.y) * k(dt, 5);
+        m.update(mt + i * 0.7);
+      }
     }
     aSize.needsUpdate = true; aAlpha.needsUpdate = true;
+
+    // Turntable under the selected entry.
+    const si = nodeIndex[selected];
+    const so = si === undefined || nodes[si].kind === "skill" ? 0 : 0.42;
+    if (so) { const q = nodes[si].pos, b = models[si].base; stage3d.position.set(q[0], q[1] - b * 1.12, q[2]); stage3d.scale.setScalar(b); stageMat.color.set(clusterById[nodes[si].cluster].color); }
+    stageMat.opacity += (so - stageMat.opacity) * k(dt, so ? 3 : 9);
+    stage3d.visible = stageMat.opacity > 0.01;
+    if (!REDUCED) stage3d.rotation.y = clock * 0.12;
 
     // Base edges follow the intro.
     if (progress < 1 || !edges.userData.done) {
@@ -719,7 +922,7 @@
     }
     hiGeo.setDrawRange(0, nL * 2);
     hiGeo.attributes.position.needsUpdate = true; hiGeo.attributes.color.needsUpdate = true;
-    hiMat.opacity += ((nL ? 0.75 : 0) - hiMat.opacity) * k(dt, 5);
+    hiMat.opacity += ((nL ? (si === undefined ? 0.75 : 0.4) : 0) - hiMat.opacity) * k(dt, 5);
 
     // Pulses flow from the selected chunk (or query) out to each linked chunk.
     for (let i = 0; i < MAXH * PULSES; i++) {
@@ -740,42 +943,69 @@
     const qs = qActive ? Math.min(1, (clock - qBorn) * 3) * (9 + 1.5 * Math.sin(clock * 5)) : 0;
     qSize.array[0] += (qs - qSize.array[0]) * k(dt, 10); qSize.needsUpdate = true;
 
-    renderer.render(scene, camera);
+    if (post) post.render(); else renderer.render(scene, camera);
     placeLabels();
     requestAnimationFrame(frame);
   }
 
+  // Labels sit under their model. They are placed in order of importance and hidden if they would overlap.
+  let taken = [], hud = [], labelTick = 0;
+  const shown = new Float32Array(nodes.length);
+  const lblW = [], lblH = [];
+  function measure() {
+    labels.forEach((el, i) => { lblW[i] = el.offsetWidth; lblH[i] = el.offsetHeight; });
+    clusterLabels.forEach((l) => { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; });
+    hud = [".brand > *", ".actions .btn", ".askrow", ".sugg .chip", ".legend button"].flatMap((q) => [...document.querySelectorAll(q)])
+      .map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left - 6, r.top - 4, r.right + 6, r.bottom + 4]);
+    hudDirty = false;
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => (hudDirty = true));
+  function claim(x, y, w, h, force) {
+    const r = [x - 3, y - 2, x + w + 3, y + h + 2];
+    if (!force && taken.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) return false;
+    taken.push(r);
+    return true;
+  }
   function placeLabels() {
+    if (hudDirty || labelTick++ % 45 === 0) measure();
     const camPos = camera.position;
-    const skillsFocused = selected === "cluster:skills" || (selected && P.byId[selected] && P.byId[selected].cluster === "skills");
+    const selNode = selected && P.byId[selected];
+    const skillsFocused = selected === "cluster:skills" || (selNode && selNode.cluster === "skills");
     const showAll = progress > 0.85;
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i], el = labels[i];
-      const p = cur(i);
-      const s = project(p);
-      const dist = Math.hypot(p[0] - camPos.x, p[1] - camPos.y, p[2] - camPos.z);
-      let o = 0;
-      if (showAll && s.z < 1) {
-        if (n.kind === "skill") {
-          if (i === hovered || (focusSet && focusSet.has(n.id)) || skillsFocused || dist < 34) o = focusSet && !focusSet.has(n.id) ? 0.25 : 0.9;
-        } else {
-          o = Math.max(0.25, Math.min(1, 1.6 - dist / 110));
-          if (focusSet && !focusSet.has(n.id)) o *= 0.3;
-          if (isPhone() && n.kind === "cat" && !skillsFocused) o *= 0.5;
-        }
-      }
-      el.style.opacity = o.toFixed(2);
-      if (o > 0.01) el.style.transform = `translate3d(${s.x.toFixed(1)}px, ${(s.y - 7).toFixed(1)}px, 0)`;
-    }
-    clusterLabels.forEach(({ c, el }) => {
+    const depth = (p) => Math.hypot(p[0] - camPos.x, p[1] - camPos.y, p[2] - camPos.z);
+    taken = hud.slice();
+
+    const single = selNode && selNode.kind !== "skill" && selNode.kind !== "cat";
+    clusterLabels.forEach(({ c, el, w, h }) => {
       const p = clusterCentroid[c.id];
-      const top = [p[0], p[1] + clusterLift[c.id], p[2]];
-      const s = project(top);
-      const vis = showAll && s.z < 1 && !(selected && selected === "cluster:" + c.id);
+      const s = project([p[0], p[1] + clusterLift[c.id], p[2]]);
+      const x = s.x - w / 2, y = s.y - h / 2;
+      const vis = showAll && !PHONE && s.z < 1 && !single && !(selected && selected === "cluster:" + c.id) && claim(x, y, w, h);
       el.style.opacity = vis ? (focusSet ? 0.55 : 1) : 0;
       el.style.pointerEvents = vis ? "auto" : "none";
       el.tabIndex = vis ? 0 : -1;
-      if (vis) el.style.transform = `translate3d(${(s.x - el.offsetWidth / 2).toFixed(1)}px, ${s.y.toFixed(1)}px, 0)`;
+      if (vis) el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    });
+
+    const order = nodes.map((n, i) => {
+      const p = cur(i), d = depth(p);
+      const rank = i === hovered ? 0 : focusSet && focusSet.has(n.id) ? 1 : n.kind === "skill" || n.kind === "cat" ? 3 : 2;
+      return { i, n, d, rank, s: project(p) };
+    }).sort((a, b) => a.rank - b.rank || a.d - b.d);
+    order.forEach(({ i, n, d, s }) => {
+      let o = 0;
+      const y = s.y + models[i].s * (n.id === "proj-medvqa" ? 1.2 : 1.08) * pxPerUnit(d) + 5, x = s.x - lblW[i] / 2;
+      if (showAll && s.z < 1 && n.id !== selected) {
+        const inFocus = !focusSet || focusSet.has(n.id);
+        if (n.kind === "skill") o = i === hovered || skillsFocused || (focusSet && inFocus) ? (inFocus ? 0.95 : 0.3) : 0;
+        else if (!PHONE && (n.kind === "cat" || n.id === "contact")) o = i === hovered || (focusSet && inFocus) ? 0.95 : 0;
+        else o = inFocus ? 1 : 0;
+        if (o && !claim(x, y, lblW[i], lblH[i], i === hovered)) o = 0;
+      }
+      shown[i] += (o - shown[i]) * (REDUCED ? 1 : 0.16);
+      const el = labels[i];
+      el.style.opacity = shown[i].toFixed(2);
+      if (shown[i] > 0.01) el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
     });
   }
 

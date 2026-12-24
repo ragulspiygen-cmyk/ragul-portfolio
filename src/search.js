@@ -33,6 +33,9 @@ window.Retriever = (function () {
     redis: "geo lock pubsub cache", node: "nodejs express", javascript: "node react typescript", typescript: "react",
     password: "vault generator", vault: "password", task: "taskmaster productivity", todo: "task taskmaster",
     productivity: "taskmaster task", reminder: "scheduler notification", agent: "rag llamaindex tool",
+    jira: "docsync atlassian confluence", confluence: "docsync atlassian jira", atlassian: "docsync forge rovo", hackathon: "codegeist docsync", latest: "newest recent docsync", newest: "latest recent docsync", recent: "latest newest docsync",
+    medical: "radiology xray vqa", healthcare: "medical radiology", xray: "radiology chest medical", research: "paper publication vqa", published: "paper research", paper: "research publication", vision: "multimodal vqa image",
+    fire: "firesafexr safety extinguisher", vr: "firesafexr godot simulator", game: "godot simulator firesafexr", unity: "godot simulator", simulation: "simulator godot",
     llama: "groq llamaindex", groq: "llama", gemini: "llm concierge", github: "code repository",
   };
 
@@ -73,7 +76,7 @@ window.Retriever = (function () {
     const N = nodes.length;
     for (const t in df) idf[t] = Math.log(1 + N / df[t]);
     vocab = Object.keys(df).length;
-    docs = nodes.map((n, i) => ({ node: n, v: vec(tok[i]) }));
+    docs = nodes.map((n, i) => ({ node: n, v: vec(tok[i]), title: new Set(tokens(n.title)), sub: new Set(tokens(n.sub || "")) }));
   }
 
   function expand(q) {
@@ -90,9 +93,13 @@ window.Retriever = (function () {
   function query(q, k) {
     const { toks, w, base } = expand(q);
     const qv = vec(toks.filter((t) => idf[t]), w.filter((_, i) => idf[toks[i]]));
+    const known = [...new Set(base)].filter((t) => idf[t]);
+    const total = known.reduce((a, t) => a + idf[t], 0) || 1;
     const res = docs.map((d) => {
       let s = 0;
       for (const t in qv) if (d.v[t]) s += qv[t] * d.v[t];
+      // Naming an entry should find it: reward query words that appear in its title or subtitle, rare words most.
+      if (s > 0) known.forEach((t) => { s += (idf[t] / total) * (d.title.has(t) ? 0.3 : d.sub.has(t) ? 0.15 : 0); });
       return { node: d.node, score: s };
     }).filter((r) => r.score > 0.02).sort((a, b) => b.score - a.score).slice(0, k || 5);
     return { results: res, terms: new Set(toks), base, dim: vocab };

@@ -4,14 +4,15 @@ window.PORTFOLIO = (function () {
   const LINKEDIN = ""; // e.g. "https://www.linkedin.com/in/your-handle"
   const GH = "https://github.com/ragulspiygen-cmyk";
 
+  // "at" / "phone" are positions as seen from the opening camera: x right, y up, z towards the viewer.
   const CLUSTERS = [
-    { id: "profile",    name: "Profile",        color: "#f4ebd9", center: [0, 2, 0] },
-    { id: "experience", name: "Experience",     color: "#f2b661", center: [-25, 10, -8] },
-    { id: "projects",   name: "Projects",       color: "#f07a68", center: [23, 12, -2] },
-    { id: "skills",     name: "Skills",         color: "#5ed3be", center: [-2, -20, -18] },
-    { id: "education",  name: "Education",      color: "#b39bff", center: [-21, -12, 15] },
-    { id: "certs",      name: "Certifications", color: "#6fb8ff", center: [30, -2, 22] },
-    { id: "contact",    name: "Contact",        color: "#f38bbe", center: [-3, 24, 15] },
+    { id: "profile",    name: "Profile",        color: "#f4ebd9", at: [-9, 1, 2],     phone: [0, 17, 2] },
+    { id: "experience", name: "Experience",     color: "#f2b661", at: [-25, 12, -5],  phone: [-14, 17, -2] },
+    { id: "projects",   name: "Projects",       color: "#f07a68", at: [24, 1.2, 0],     phone: [0, -8.5, 0] },
+    { id: "skills",     name: "Skills",         color: "#5ed3be", at: [-11, -17, -3], phone: [10, 29, -3] },
+    { id: "education",  name: "Education",      color: "#b39bff", at: [-30, -7, 5],   phone: [-10, 29, 0] },
+    { id: "certs",      name: "Certifications", color: "#6fb8ff", at: [25, -24.5, 4],   phone: [0, -33.5, 0] },
+    { id: "contact",    name: "Contact",        color: "#f38bbe", at: [-7, 19, -4],   phone: [14, 17, -2] },
   ];
 
   const CONTACT = {
@@ -39,7 +40,7 @@ window.PORTFOLIO = (function () {
       sub: "AI / ML Developer · Model Deployment · Cloud Computing · LLM & RAG Systems",
       paras: [
         "AI/ML Developer and Computer Science undergraduate with production-oriented experience building end-to-end ML pipelines, LLM-powered RAG systems, and deployed REST API services.",
-        "Completed AI internship at Wipro; built six full-stack projects spanning RAG agents, distributed systems, applied cryptography and productivity tools.",
+        "Completed AI internship at Wipro; built nine projects, including a Jira to Confluence AI agent, a medical VQA research paper, a 3D training simulator and a distributed ride-hailing system.",
         "Seeking ML Engineering roles to apply MLOps practices and LLM/RAG expertise to real-world problems.",
       ],
       keywords: "summary about who are you introduction profile ml engineer looking seeking role hire",
@@ -55,10 +56,64 @@ window.PORTFOLIO = (function () {
       keywords: "wipro internship intern work experience job company role responsibilities ai artificial intelligence wipro",
     },
     {
+      id: "proj-docsync", cluster: "projects", kind: "major", featured: true,
+      title: "DocSync AI", label: "DocSync AI",
+      sub: "Evidence-Verified Jira to Confluence Sync", when: "Dec 2026",
+      team: "Team build · Atlassian Codegeist 2026",
+      repo: GH + "/docsync-ai",
+      why: "When a Jira issue changes how a system behaves, the Confluence page about it goes out of date. DocSync AI finds that page and drafts the fix, and a person approves it before anything is published.",
+      metrics: [["145", "tests passing"], ["0", "writes without approval"], ["1", "PUT per approval"]],
+      flow: ["Jira issue changes", "Rovo agent reads the evidence", "Draft with cited sources", "Human approves the diff", "Publish and read back"],
+      bullets: [
+        "Built a Forge app with a Jira issue panel and a Rovo agent. The agent can only read context and save drafts. Publishing is a separate path that needs a human click, and a manifest test checks this.",
+        "Every claim in a draft must cite a real Jira source ID. Unknown IDs are rejected, and numbers that are not in the cited evidence show a warning to the reviewer.",
+        "Approval is tied to the exact page version and body hash. If someone edits the page in between, the app reports a conflict and writes nothing. After publishing it reads the page back to confirm the change.",
+      ],
+      stack: ["TypeScript", "Atlassian Forge", "Rovo Agent", "Jira REST v3", "Confluence REST v2", "Zod", "Vitest"],
+      keywords: "docsync atlassian jira confluence rovo forge codegeist hackathon documentation ai agent llm human in the loop approval prompt injection security newest latest recent project",
+    },
+    {
+      id: "proj-medvqa", cluster: "projects", kind: "major", featured: true,
+      title: "Medical VQA for Chest X-rays", label: "Medical VQA",
+      sub: "Vision-Language Research Paper", when: "Oct 2026",
+      team: "Co-author · team of five, guided by Dr. Bagyammal T.",
+      repo: GH + "/Qwen3-VL-MedVQA",
+      why: "Medical vision-language models often sound sure when they are wrong. We fine-tuned one on chest X-ray questions and taught it to abstain when its confidence is low.",
+      metrics: [["34.8%", "accuracy, from 5.2% zero-shot"], ["2.85%", "calibration error, from 12.14%"], ["7.6%", "questions sent to a human"]],
+      flow: ["X-ray and question", "Sort by reasoning level", "Qwen3-VL-4B with LoRA", "Calibrate confidence", "Answer or abstain"],
+      bullets: [
+        "Fine-tuned Qwen3-VL-4B with 4-bit LoRA on PMC-VQA chest X-ray questions, training 1.85% of the parameters in under 12 GB of GPU memory.",
+        "Split questions into recognition, localization and diagnosis, and gave harder questions a higher weight in the loss.",
+        "Used temperature scaling to calibrate confidence, and a 0.60 threshold below which the case goes to a radiologist. Tested on 250 open-ended questions.",
+      ],
+      stack: ["Python", "PyTorch", "Hugging Face", "Qwen3-VL", "LoRA / PEFT", "4-bit NF4", "LaTeX"],
+      keywords: "medical healthcare radiology xray chest vqa visual question answering vision language model multimodal research paper publication fine tuning finetune lora pytorch calibration abstention deep learning llm project",
+    },
+    {
+      id: "proj-firesafe", cluster: "projects", kind: "major", featured: true,
+      title: "FireSafeXR", label: "FireSafeXR",
+      sub: "3D Fire-Safety Training Simulator", when: "Nov 2026",
+      team: "AR/VR course project",
+      repo: GH + "/FireSafeXR",
+      why: "Live fire drills are expensive and risky, and slides do not build the habit. FireSafeXR lets a trainee work through a house fire in 3D and scores every decision.",
+      metrics: [["5", "incident stages"], ["20", "scenes"], ["13", "gameplay scripts"]],
+      flow: ["Size up the scene", "Search through smoke", "Put out the fires", "Find and rescue the victim", "Get a scored report"],
+      bullets: [
+        "Built a first-person simulator in Godot where fires have a class and grow if ignored. Water on a grease fire is recorded as a dangerous error.",
+        "Modelled the extinguisher properly: pull the pin, watch the limited agent, and sweep while spraying. Holding it still does not work.",
+        "Wrote an assessment engine that tracks every stage, the time taken and safety penalties, then produces a performance report.",
+      ],
+      stack: ["Godot 4.7", "GDScript", "Real-time 3D", "Particle systems", "Scoring engine"],
+      keywords: "fire safety training simulation simulator game godot vr xr ar virtual reality 3d graphics extinguisher rescue thermal camera assessment project",
+    },
+    {
       id: "proj-zoomcab", cluster: "projects", kind: "major",
       title: "ZoomCab", label: "ZoomCab",
       sub: "Distributed Ride-Hailing System", when: "2026",
       repo: GH + "/Distributed-uber-system-",
+      why: "A ride app has to find the nearest free driver quickly and never give one driver two rides, even with several servers running.",
+      metrics: [["20+", "screens"], ["0", "double bookings by design"]],
+      flow: ["Rider requests", "Redis GEO search", "Lua lock on the driver", "Live tracking", "Ratings and loyalty events"],
       bullets: [
         "Engineered an Uber-style platform on distributed-systems fundamentals: Bully-algorithm leader election with Redis heartbeats, Redis GEO nearest-driver search with a Haversine fallback, and atomic Redis Lua locks that make double-booking a driver impossible.",
         "Decoupled ride matching, ratings and loyalty through a Redis pub/sub event bus; added real-time surge pricing per geo-fenced region, live Socket.io tracking and a Gemini-powered AI concierge.",
@@ -72,6 +127,9 @@ window.PORTFOLIO = (function () {
       title: "Digital Evidence Chain-of-Custody", label: "Evidence Vault",
       sub: "Tamper-Evident Forensics Platform", when: "2026",
       repo: GH + "/Digital-Evidence-Chain-of-Custody-Management-System",
+      why: "Digital evidence only holds up if you can prove that nobody changed it. This system records and signs every step.",
+      metrics: [["AES-256", "one key per file"], ["4", "user roles"], ["2FA", "TOTP login"]],
+      flow: ["Upload the file", "SHA-256 hash", "Encrypt with AES-256-GCM", "Sign each action with RSA", "Verify on demand"],
       bullets: [
         "Built a forensic evidence vault where every file is SHA-256 hashed and encrypted at rest with a per-file AES-256-GCM key wrapped by an RSA system key.",
         "Every custody action is digitally signed with the actor's RSA private key; on-demand verification decrypts, re-hashes and checks signatures, flagging any tampering as COMPROMISED.",
@@ -85,6 +143,9 @@ window.PORTFOLIO = (function () {
       title: "PDF Reader AI Agent", label: "AI Agent · RAG",
       sub: "RAG-Based Document QA", when: "2025",
       repo: GH + "/PDF_reader_-Ai_Agent",
+      why: "A normal chatbot can make things up. This agent answers only from the PDF you give it.",
+      metrics: [["Top 6", "chunks retrieved"], ["2", "query engines"]],
+      flow: ["Load the PDF", "MiniLM embeddings", "Vector search", "Top 6 chunks", "Llama 3.1 answers"],
       bullets: [
         "Built a retrieval-augmented agent that answers questions grounded strictly in a PDF: LlamaIndex ingestion, sentence-transformer (MiniLM) embeddings, a vector index with top-6 similarity retrieval, and Groq-hosted Llama 3.1 generation.",
         "Routed structured questions to a Pandas query engine that turns natural language into executable DataFrame code, and exposed a note-saving FunctionTool for agent actions.",
@@ -97,6 +158,10 @@ window.PORTFOLIO = (function () {
       title: "Zero Vault", label: "Zero Vault",
       sub: "Client-Side Password Manager", when: "2026",
       repo: GH + "/Secure-Password-Manager",
+      team: "7-day team sprint",
+      why: "A password vault that works offline in the browser, with a panic lock for when someone walks up behind you.",
+      metrics: [["7", "days to build"], ["6", "accent themes"]],
+      flow: ["Unlock with master password", "Search or add", "Generate a strong password", "Copy in one click", "Lock"],
       bullets: [
         "Built an offline-first password vault in a 7-day team sprint: master-password lock screen with panic lock, full credential CRUD, favourites, search and one-click copy.",
         "Wrote a strength-aware password generator with a unit-tested core (Vitest), light/dark mode with six accent themes, and responsive glassmorphism UI.",
@@ -109,6 +174,8 @@ window.PORTFOLIO = (function () {
       title: "TaskMaster", label: "TaskMaster",
       sub: "Daily Task Tracking System", when: "2026",
       repo: GH + "/Web-Based-Daily-Task-Tracking-System-for-Productivity-Enhancement",
+      why: "A to-do list only helps if you open it. TaskMaster sends you the day's tasks every morning.",
+      flow: ["Add tasks", "Set priority and tags", "Morning cron job", "Push notification"],
       bullets: [
         "Built a productivity web app with categorised lists, priorities, tags, search, a progress dashboard and an AI assistant chat panel.",
         "Scheduled an APScheduler cron job that pushes each user a morning summary of tasks due today through ntfy push notifications.",
@@ -120,6 +187,8 @@ window.PORTFOLIO = (function () {
       id: "proj-chatbot", cluster: "projects", kind: "major",
       title: "AI Chatbot (Twitter-Style)", label: "AI Chatbot",
       sub: "Solo End-to-End", when: "Aug – Sep 2024",
+      why: "A small chat app built end to end: I trained the classifier, put it behind an API and made the chat interface.",
+      flow: ["Message comes in", "JWT check", "Classifier predicts intent", "Reply over WebSocket"],
       bullets: [
         "Trained and deployed a custom scikit-learn model for intent/sentiment classification; served via Flask REST API endpoint with JWT authentication, real-time WebSocket messaging, and responsive front-end. Built and deployed solo.",
       ],
@@ -148,7 +217,7 @@ window.PORTFOLIO = (function () {
     },
     {
       id: "cert-snowflake", cluster: "certs", kind: "major",
-      title: "Snowflake Certificate of Cloud Agent", label: "Snowflake Cloud Agent",
+      title: "Snowflake Certificate of Cloud Agent", label: "Snowflake Agent",
       sub: "Snowflake", when: "2025",
       keywords: "certificate certification certified snowflake cloud agent",
     },
@@ -164,7 +233,7 @@ window.PORTFOLIO = (function () {
   const SKILLS = [
     { id: "cat-core", name: "Core skills", items: [
       ["Python", "python"],
-      ["Machine Learning", "scikit-learn|tensorflow"],
+      ["Machine Learning", "scikit-learn|tensorflow|pytorch"],
       ["LLMs & RAG", "retrieval|llm"],
       ["FastAPI & Flask", "fastapi|flask"],
       ["React", "react"],
@@ -204,7 +273,7 @@ window.PORTFOLIO = (function () {
 
   // Plain text of each node for search and "used in" links.
   nodes.forEach((n) => {
-    n.text = [n.title, n.sub, n.when, ...(n.paras || []), ...(n.bullets || []), ...(n.stack || []),
+    n.text = [n.title, n.sub, n.when, ...(n.paras || []), n.why, n.team, ...(n.flow || []), ...(n.bullets || []), ...(n.stack || []),
       ...(n.coursework || []), ...(n.items || []), ...((n.facts || []).map((f) => f.join(" "))), n.keywords]
       .filter(Boolean).join(" ");
   });
@@ -223,18 +292,20 @@ window.PORTFOLIO = (function () {
 
   // Project stack chip → skill node.
   const STACK_LINKS = {
-    "Python": "sk-python", "Python (Flask)": "sk-fastapi-flask", "FastAPI": "sk-fastapi-flask", "Flask": "sk-fastapi-flask",
+    "Python": "sk-python", "PyTorch": "sk-machine-learning", "Qwen3-VL": "sk-llms-rag", "Rovo Agent": "sk-llms-rag", "Python (Flask)": "sk-fastapi-flask", "FastAPI": "sk-fastapi-flask", "Flask": "sk-fastapi-flask",
     "scikit-learn": "sk-machine-learning", "LlamaIndex": "sk-llms-rag", "React": "sk-react",
     "Node.js": "sk-node-js-redis", "Redis": "sk-node-js-redis", "SQLite": "sk-sql", "SQLAlchemy": "sk-sql",
   };
 
   const PROJECTS = nodes.filter((n) => n.cluster === "projects").map((n) => n.id);
+  const FEATURED = PROJECTS.filter((id) => byId[id].featured);
   const CERTS = nodes.filter((n) => n.cluster === "certs").map((n) => n.id);
 
   const TOUR = [
     { ref: "profile", caption: "Who I am" },
     { ref: "exp-wipro", caption: "Where I've worked" },
-    ...PROJECTS.map((id, i) => ({ ref: id, caption: `Project ${i + 1} of ${PROJECTS.length}` })),
+    ...FEATURED.map((id) => ({ ref: id, caption: "Featured project" })),
+    { ref: "cluster:projects", caption: `All ${PROJECTS.length} projects` },
     { ref: "cluster:skills", caption: "Core skills" },
     { ref: "edu", caption: "Education" },
     { ref: "cluster:certs", caption: "Certifications" },
@@ -242,11 +313,11 @@ window.PORTFOLIO = (function () {
   ];
 
   const SUGGESTIONS = [
+    "What is DocSync AI?",
     "Have you built RAG systems?",
-    "What did you do at Wipro?",
-    "Security & encryption",
+    "Any research work?",
     "Distributed systems",
-    "Which cloud platforms?",
+    "What did you do at Wipro?",
     "How can I contact you?",
   ];
 
@@ -258,5 +329,7 @@ window.PORTFOLIO = (function () {
     { n: 1, label: "internship" },
   ];
 
-  return { CLUSTERS, CONTACT, ROLES, nodes, byId, SKILLS, STACK_LINKS, PROJECTS, CERTS, TOUR, SUGGESTIONS, STATS };
+  const latest = byId["proj-docsync"]; // shown as "New" on the front page
+
+  return { latest, CLUSTERS, CONTACT, ROLES, nodes, byId, SKILLS, STACK_LINKS, PROJECTS, FEATURED, CERTS, TOUR, SUGGESTIONS, STATS };
 })();

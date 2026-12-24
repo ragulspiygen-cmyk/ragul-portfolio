@@ -9,14 +9,14 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ragul-portfolio-delta.vercel.app/">
 <meta property="og:title" content="Ragul — AI / ML Developer">
-<meta property="og:description" content="Explore my résumé as a 3D embedding space and query it like a RAG system. RAG agents, distributed systems, applied cryptography.">
-<meta property="og:image" content="https://ragul-portfolio-delta.vercel.app/og.png">
+<meta property="og:description" content="Explore my résumé as a 3D embedding space and query it like a RAG system. AI agents, medical VQA research, distributed systems and 3D simulation.">
+<meta property="og:image" content="https://ragul-portfolio-delta.vercel.app/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ragul — AI / ML Developer">
 <meta name="twitter:description" content="Explore my résumé as a 3D embedding space and query it like a RAG system.">
-<meta name="twitter:image" content="https://ragul-portfolio-delta.vercel.app/og.png">
+<meta name="twitter:image" content="https://ragul-portfolio-delta.vercel.app/og.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23070a12%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27%23f2b661%27/%3E%3Ccircle cx=%277%27 cy=%279%27 r=%272.5%27 fill=%27%23f07a68%27/%3E%3Ccircle cx=%2725%27 cy=%2710%27 r=%272.5%27 fill=%27%235ed3be%27/%3E%3Ccircle cx=%2724%27 cy=%2724%27 r=%272.5%27 fill=%27%236fb8ff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,11 +35,13 @@
   <p class="role"><span class="role-rot" id="roleRot" aria-live="off">AI / ML Developer</span><span class="caret" aria-hidden="true"></span></p>
   <p class="status"><span class="pulse" aria-hidden="true"></span>Open to ML Engineering roles · Coimbatore, India</p>
   <dl class="stats" id="stats"></dl>
+  <button id="newBtn" class="newest" type="button" hidden><span>New</span><b></b><i aria-hidden="true">→</i></button>
 </header>
 
 <nav class="actions" aria-label="Views">
-  <button id="tourBtn" class="btn btn-primary" type="button">▶ Guided tour</button>
-  <button id="docBtn" class="btn" type="button">Read résumé</button>
+  <button id="projBtn" class="btn btn-primary" type="button">Projects</button>
+  <button id="tourBtn" class="btn" type="button"><span class="wide">Guided&nbsp;</span>tour</button>
+  <button id="docBtn" class="btn" type="button">Résumé</button>
   <a class="btn btn-icon" href="https://github.com/ragulspiygen-cmyk" target="_blank" rel="noopener" aria-label="GitHub profile">
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
   </a>
@@ -48,11 +50,11 @@
 <div class="legend" id="legend" aria-label="Jump to a section"></div>
 
 <div id="train" class="train" aria-hidden="true">
-  <span id="trainText">projecting 54 chunks → 3D</span>
+  <span id="trainText">projecting chunks → 3D</span>
   <span class="bar"><i id="trainBar"></i></span>
 </div>
 
-<p class="hint" id="hint">drag to orbit · scroll or pinch to zoom · click any point</p>
+<p class="hint" id="hint">drag to orbit · scroll to zoom · click any object</p>
 
 <form id="ask" class="ask" autocomplete="off">
   <div class="sugg" id="sugg"></div>
@@ -83,7 +85,7 @@
       <h2>RAGUL</h2>
       <p class="role">AI / ML Developer · Model Deployment · Cloud Computing · LLM &amp; RAG Systems</p>
       <p class="meta">
-        <span>✉ ragul.spiygen@gmail.com</span>
+        <a href="mailto:ragul.spiygen@gmail.com">ragul.spiygen@gmail.com</a>
         <span>+91 6369056122</span>
         <span>Coimbatore, Tamil Nadu</span>
         <a href="https://github.com/ragulspiygen-cmyk" target="_blank" rel="noopener">github.com/ragulspiygen-cmyk</a>
@@ -140,9 +142,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three.r128.min.js"></script>
 <script src="data.js"></script>
 <script src="search.js"></script>
+<script src="models.js"></script>
 <script src="main.js"></script>
 </body>
 </html>
